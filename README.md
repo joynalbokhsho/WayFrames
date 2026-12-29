@@ -1,5 +1,11 @@
 # Maps Timeline
 
+## Video website credit
+
+Set `VITE_WEBSITE_URL=https://example.com` in the project-root `.env` or your hosting provider's build environment. Restart Vite or rebuild and redeploy after changes. The preview and newly rendered videos display **© example.com** above the map credits. A URL path is preserved. Query strings and fragments are omitted. The text is part of the image and cannot be clicked.
+
+Leave the value blank to use the deployed host automatically (hidden during development), or set it to `off` to disable. Only use public values. Local `.env` files are excluded from Git and Vercel uploads.
+
 Run locally with Node 22.13+ and npm. Install dependencies with `npm ci`, start the development server with `npm run dev`, run local checks with `npm test` and build with `npm run build`. Publish only the generated `dist/` directory over HTTPS.
 
 ## Make a travel film

@@ -8,3 +8,5 @@ dist/
 *.jpg
 *.png
 .private/
+.env
+.env.*

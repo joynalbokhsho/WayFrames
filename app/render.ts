@@ -1,5 +1,22 @@
 import { historyLayer } from "./preview";
 import { clamp } from "./story";
+
+function websiteCredit() {
+  const value = import.meta.env.VITE_WEBSITE_URL?.trim();
+  if (value === "off") return "";
+  if (!value && import.meta.env.DEV) return "";
+  try {
+    const url = value
+      ? new URL(/^https?:\/\//i.test(value) ? value : "https://" + value)
+      : window.location;
+    if (!value && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))
+      return "";
+    return url.host + (value ? url.pathname.replace(/\/$/, "") : "");
+  } catch {
+    return "";
+  }
+}
+const website = websiteCredit();
 // Glow gradients append two hex digits for opacity, so use six-digit RGB.
 const routeColors: Record<string, string> = {
   Lime: "#00ff00",
@@ -493,4 +510,6 @@ export function draw(canvas, s, map, o, time, view?, preview = false) {
     g.fillStyle = "rgba(0,0,0," + 0.32 * (1 - t / 0.65) + ")";
     g.fillRect(0, 0, W, H);
   }
+  if (website)
+    text("© " + website, W / 2, H * 0.918, 13, 650, "center", 0.95, W * 0.86);
 }
