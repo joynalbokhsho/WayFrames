@@ -1,5 +1,5 @@
 import { historyLayer } from "./preview";
-import { clamp, dailyDistance } from "./story";
+import { clamp, dailyDistance, trailStart, inTrail } from "./story";
 
 function websiteCredit() {
   const value = import.meta.env.VITE_WEBSITE_URL?.trim();
@@ -182,6 +182,7 @@ export function camera(canvas, s, o, time, view = { x: 0, y: 0, z: 1 }) {
       : (v - cy) * scale + H * (0.52 + view.y);
 
   return {
+    trailStart: trailStart(p.calendarDay, o.history),
     W,
     H,
     U,
@@ -202,23 +203,8 @@ export function camera(canvas, s, o, time, view = { x: 0, y: 0, z: 1 }) {
 export function draw(canvas, s, map, o, time, view?, preview = false) {
   const g: CanvasRenderingContext2D = canvas.getContext("2d", { alpha: false });
   const frame = camera(canvas, s, o, time, view);
-  const {
-    W,
-    H,
-    U,
-    t,
-    progress,
-    target,
-    lo,
-    p,
-    x,
-    y,
-    end,
-    scale,
-    X,
-    Y,
-    pts,
-  } = frame;
+  const { W, H, U, t, progress, target, lo, p, x, y, end, scale, X, Y, pts } =
+    frame;
   g.imageSmoothingQuality = preview ? "low" : "high";
   g.globalAlpha = 1;
   g.fillStyle = "#102821";
@@ -270,7 +256,8 @@ export function draw(canvas, s, map, o, time, view?, preview = false) {
   for (let i = first; i <= lo; i++) {
     const r = pts[i],
       q = pts[i - 1];
-    if (r.cut || (!o.history && r.date !== p.date)) continue;
+    if (r.cut || !inTrail(r.calendarDay, frame.trailStart, p.calendarDay))
+      continue;
     const u = X(i === lo ? x : r.x),
       v = Y(i === lo ? y : r.y),
       j = X(q.x),

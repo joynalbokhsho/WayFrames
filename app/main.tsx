@@ -25,7 +25,7 @@ const sample = demo(),
     color: "Multi",
     weight: 1,
     glow: 1,
-    history: true,
+    history: "All routes",
     labels: true,
     dates: true,
     distance: true,
@@ -487,7 +487,12 @@ function App() {
                     {select("res", "Resolution", [720, 1080])}
                     {select("fps", "FPS", [24, 30, 60])}
                     {select("format", "Video", ["MP4", "WebM"])}
-                    {check("history", "Past routes")}
+                    {select("history", "Route history", [
+                      "All routes",
+                      "Current day",
+                      "Last 7 days",
+                      "Last 30 days",
+                    ])}
                     {check("labels", "Place names")}
                     {check("distance", "Distance")}
                     {check("dates", "Date")}

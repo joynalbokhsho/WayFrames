@@ -4,6 +4,16 @@ export const project = (lat: number, lon: number) => ({
   y: 0.5 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / (2 * Math.PI),
 });
 type Fix = { lat: number; lon: number; date: string; t: number };
+// Count recorded calendar dates, including days with no movement.
+export function trailStart(day: number, history: string) {
+  if (history === "Current day") return day;
+  if (history === "Last 7 days") return day - 6;
+  if (history === "Last 30 days") return day - 29;
+  return -Infinity;
+}
+export function inTrail(day: number, first: number, current: number) {
+  return first === -Infinity || (day >= first && day <= current);
+}
 function measure(rows: Fix[], noise: number) {
   let km = 0,
     last,
@@ -18,6 +28,7 @@ function measure(rows: Fix[], noise: number) {
       lon,
       t,
       date,
+      calendarDay: Date.parse(date) / 86400000,
       km,
       dayKm: 0,
       cut: true,

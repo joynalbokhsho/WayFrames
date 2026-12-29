@@ -1,7 +1,26 @@
 // Run locally with Node 22.13+ using npm test. No network requests.
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
-import { story, demo, dailyDistance } from "./app/story.ts";
+import {
+  story,
+  demo,
+  dailyDistance,
+  trailStart,
+  inTrail,
+} from "./app/story.ts";
+const today = Date.parse("2026-01-03") / 86400000;
+for (const [mode, length] of [
+  ["Current day", 1],
+  ["Last 7 days", 7],
+  ["Last 30 days", 30],
+]) {
+  const first = trailStart(today, mode);
+  assert.ok(inTrail(today, first, today));
+  assert.ok(inTrail(today - length + 1, first, today));
+  assert.ok(!inTrail(today - length, first, today));
+  assert.ok(!inTrail(today + 1, first, today));
+}
+assert.ok(inTrail(today - 365, trailStart(today, "All routes"), today));
 const journey = story(demo());
 for (const [index, point] of journey.pts.entries()) {
   const previous = journey.pts[index - 1] ?? point;

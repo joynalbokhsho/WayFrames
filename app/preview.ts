@@ -1,3 +1,4 @@
+import { inTrail } from "./story";
 // Oversized transparent layer in a fixed map projection. Reuse while panning,
 // append completed segments, and rebuild on rewind or a significant zoom.
 function build(frame, key, pts, canvas) {
@@ -38,7 +39,8 @@ export function historyLayer(canvas, g, frame, o, palette, glow) {
     o.color,
     o.weight,
     o.glow,
-    o.history ? "all" : p.date,
+    o.history,
+    frame.trailStart,
     o.labels,
   ].join("/");
   let c = layers.get(canvas);
@@ -60,7 +62,8 @@ export function historyLayer(canvas, g, frame, o, palette, glow) {
   for (let i = c.last + 1; i < lo; i++) {
     const r = pts[i],
       q = pts[i - 1];
-    if (r.cut || (!o.history && r.date !== p.date)) continue;
+    if (r.cut || !inTrail(r.calendarDay, frame.trailStart, p.calendarDay))
+      continue;
     const a = (q.x - c.left) * c.scale,
       b = (q.y - c.top) * c.scale,
       u = (r.x - c.left) * c.scale,
