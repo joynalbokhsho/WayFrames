@@ -449,7 +449,7 @@ function App() {
                   <div className="grid">
                     {select("pace", "Pacing", ["Reference", "Even"])}
                     {select("style", "Map", ["Satellite", "Dark", "Light"])}
-                    {select("camera", "Camera", ["Follow", "Overview"])}
+                    {select("camera", "Camera", ["Follow", "Centered", "Overview"])}
                     {select("color", "Route", [
                       "Multi",
                       "Lime",
@@ -503,7 +503,7 @@ function App() {
                   height={h}
                   ref={canvas}
                   onPointerDown={(e) => {
-                    if (!rows) return;
+                    if (!rows || o.camera === "Centered") return;
                     e.currentTarget.setPointerCapture(e.pointerId);
                     drag.current = [e.clientX, e.clientY, view];
                   }}
