@@ -19,6 +19,7 @@ function measure(rows: Fix[], noise: number) {
       t,
       date,
       km,
+      dayKm: 0,
       cut: true,
       dash: false,
       day: days.size,
@@ -47,13 +48,21 @@ function measure(rows: Fix[], noise: number) {
       p.dash = h > 0.35 || d > 3;
       if (!p.cut) km += d;
       p.km = km;
-      days.set(date, (days.get(date) || 0) + (km - last.km));
+      p.dayKm = (days.get(date) || 0) + (km - last.km);
+      days.set(date, p.dayKm);
     }
     pts.push(p);
     last = p;
   }
   if (!km) throw Error("No movement in this period. Try a wider date range.");
   return { pts, km, days, skipped };
+}
+// Subtract the undrawn part of this segment so seeking works in either direction.
+export function dailyDistance(
+  point: { dayKm: number; km: number },
+  target: number,
+) {
+  return clamp(point.dayKm - (point.km - target), 0, point.dayKm);
 }
 export function story(rows: Fix[]) {
   // Suppress stationary drift for drawing. Count active days before simplification.

@@ -1,5 +1,5 @@
 import { historyLayer } from "./preview";
-import { clamp } from "./story";
+import { clamp, dailyDistance } from "./story";
 
 function websiteCredit() {
   const value = import.meta.env.VITE_WEBSITE_URL?.trim();
@@ -104,7 +104,7 @@ export function camera(canvas, s, o, time, view = { x: 0, y: 0, z: 1 }) {
   const W = canvas.width,
     H = canvas.height,
     U = Math.min(W, (H * 9) / 16) / 405;
-  const { pts, cameras, full, days } = s;
+  const { pts, cameras, full } = s;
   const t = time * 40,
     progress = o.pace === "Reference" ? pace(t) : clamp((t - 0.85) / 34.9),
     target = progress * s.km;
@@ -197,7 +197,6 @@ export function camera(canvas, s, o, time, view = { x: 0, y: 0, z: 1 }) {
     X,
     Y,
     pts,
-    days,
   };
 }
 export function draw(canvas, s, map, o, time, view?, preview = false) {
@@ -219,7 +218,6 @@ export function draw(canvas, s, map, o, time, view?, preview = false) {
     X,
     Y,
     pts,
-    days,
   } = frame;
   g.imageSmoothingQuality = preview ? "low" : "high";
   g.globalAlpha = 1;
@@ -469,8 +467,8 @@ export function draw(canvas, s, map, o, time, view?, preview = false) {
     instagram(W - 36 * U, H * 0.256, 11 * U);
     text("@" + handle, W - 24 * U, H * 0.294, 11, 750, "right");
   }
-  if (!summary && o.distance && t > 1) {
-    const d = (days.get(p.date) || 0) * (o.miles ? 0.621371 : 1);
+  if (o.distance && t < 36.5) {
+    const d = dailyDistance(p, target) * (o.miles ? 0.621371 : 1);
 
     text(
       "+" + d.toFixed(1) + (o.miles ? " mi" : " km"),
@@ -479,7 +477,7 @@ export function draw(canvas, s, map, o, time, view?, preview = false) {
       23,
       800,
       "center",
-      clamp((t - 1) * 3),
+      clamp((36.5 - t) * 3),
     );
   }
   if (handle && o.outro && t > 37.35) {

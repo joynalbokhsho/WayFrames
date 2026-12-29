@@ -1,7 +1,16 @@
 // Run locally with Node 22.13+ using npm test. No network requests.
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
-import { story, demo } from "./app/story.ts";
+import { story, demo, dailyDistance } from "./app/story.ts";
+const journey = story(demo());
+for (const [index, point] of journey.pts.entries()) {
+  const previous = journey.pts[index - 1] ?? point;
+  const start = previous.date === point.date ? previous.dayKm : 0;
+  assert.ok(Math.abs(dailyDistance(point, previous.km) - start) < 1e-8);
+  const halfway = dailyDistance(point, (previous.km + point.km) / 2);
+  assert.ok(Math.abs(halfway - (start + point.dayKm) / 2) < 1e-8);
+  assert.equal(dailyDistance(point, point.km), point.dayKm);
+}
 assert.ok(story(demo()).km > 0);
 assert.throws(() => story([]));
 let result;
