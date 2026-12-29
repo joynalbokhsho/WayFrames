@@ -20,6 +20,8 @@ const sample = demo(),
     pace: "Reference",
     style: "Satellite",
     camera: "Follow",
+    pointX: 50,
+    pointY: 50,
     color: "Multi",
     weight: 1,
     glow: 1,
@@ -449,7 +451,12 @@ function App() {
                   <div className="grid">
                     {select("pace", "Pacing", ["Reference", "Even"])}
                     {select("style", "Map", ["Satellite", "Dark", "Light"])}
-                    {select("camera", "Camera", ["Follow", "Centered", "Overview"])}
+                    {select("camera", "Camera", [
+                      "Follow",
+                      "Centered",
+                      "Custom",
+                      "Overview",
+                    ])}
                     {select("color", "Route", [
                       "Multi",
                       "Lime",
@@ -458,6 +465,35 @@ function App() {
                       "Orange",
                       "Pink",
                     ])}
+                    {o.camera === "Custom" && (
+                      <div style={{ gridColumn: "1 / -1" }}>
+                        <b>Camera position</b>
+                        <small>
+                          Drag the preview or use these sliders to place the
+                          moving point in your video.
+                        </small>
+                        <label>
+                          Horizontal · {o.pointX}%
+                          <input
+                            type="range"
+                            min={10}
+                            max={90}
+                            value={o.pointX}
+                            onChange={(e) => change("pointX", +e.target.value)}
+                          />
+                        </label>
+                        <label>
+                          Vertical · {o.pointY}%
+                          <input
+                            type="range"
+                            min={32}
+                            max={78}
+                            value={o.pointY}
+                            onChange={(e) => change("pointY", +e.target.value)}
+                          />
+                        </label>
+                      </div>
+                    )}
                     {select("weight", "Line width", [0.5, 1, 2, 3])}
                     {select("glow", "Glow", [0, 0.5, 1, 2])}
                     {select("res", "Resolution", [720, 1080])}
@@ -482,7 +518,7 @@ function App() {
                 </button>
                 <small>
                   MP4 falls back to WebM if needed. Review private places before
-                  sharing. Export uses the automatic camera.
+                  sharing. Export uses your selected camera mode.
                 </small>
               </fieldset>
               {pct >= 0 && (
@@ -503,16 +539,41 @@ function App() {
                   height={h}
                   ref={canvas}
                   onPointerDown={(e) => {
-                    if (!rows || o.camera === "Centered") return;
+                    if (!rows || o.camera === "Centered" || pct >= 0) return;
                     e.currentTarget.setPointerCapture(e.pointerId);
-                    drag.current = [e.clientX, e.clientY, view];
+                    drag.current = [
+                      e.clientX,
+                      e.clientY,
+                      view,
+                      o.pointX,
+                      o.pointY,
+                    ];
                   }}
                   onPointerUp={() => (drag.current = null)}
                   onPointerCancel={() => (drag.current = null)}
                   onPointerMove={(e) => {
                     if (drag.current) {
-                      const [x, y, v] = drag.current;
+                      const [x, y, v, startX, startY] = drag.current;
                       toggle(false);
+                      if (o.camera === "Custom") {
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const pointX = clamp(
+                          Math.round(
+                            startX + (100 * (e.clientX - x)) / rect.width,
+                          ),
+                          10,
+                          90,
+                        );
+                        const pointY = clamp(
+                          Math.round(
+                            startY + (100 * (e.clientY - y)) / rect.height,
+                          ),
+                          32,
+                          78,
+                        );
+                        set((old) => ({ ...old, pointX, pointY }));
+                        return;
+                      }
                       move({
                         ...v,
                         x: v.x + (e.clientX - x) / e.currentTarget.clientWidth,
@@ -577,7 +638,16 @@ function App() {
                   >
                     −
                   </button>
-                  <button onClick={() => move(origin)}>Reset</button>
+                  <button
+                    disabled={pct >= 0}
+                    onClick={() => {
+                      move(origin);
+                      if (o.camera === "Custom")
+                        set((old) => ({ ...old, pointX: 50, pointY: 50 }));
+                    }}
+                  >
+                    Reset
+                  </button>
                   <button onClick={() => rate(speed === 2 ? 0.5 : speed * 2)}>
                     {speed}×
                   </button>

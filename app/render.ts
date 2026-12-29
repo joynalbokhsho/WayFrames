@@ -142,11 +142,18 @@ export function camera(canvas, s, o, time, view = { x: 0, y: 0, z: 1 }) {
     ),
     reveal,
   );
-  const centered = o.camera === "Centered";
+  const custom = o.camera === "Custom";
+  const anchored = custom || o.camera === "Centered";
+  const anchorX = custom ? o.pointX / 100 : 0.5;
+  const anchorY = custom ? o.pointY / 100 : 0.5;
   const X = (v) =>
-    centered ? (v - x) * scale + W / 2 : (v - cx) * scale + W * (0.5 + view.x);
+    anchored
+      ? (v - x) * scale + W * anchorX
+      : (v - cx) * scale + W * (0.5 + view.x);
   const Y = (v) =>
-    centered ? (v - y) * scale + H / 2 : (v - cy) * scale + H * (0.52 + view.y);
+    anchored
+      ? (v - y) * scale + H * anchorY
+      : (v - cy) * scale + H * (0.52 + view.y);
 
   return {
     W,
