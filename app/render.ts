@@ -1,4 +1,12 @@
 import { clamp } from "./story";
+// Glow gradients append two hex digits for opacity, so use six-digit RGB.
+const routeColors: Record<string, string> = {
+  Lime: "#00ff00",
+  Cyan: "#00ffff",
+  Gold: "#ffd700",
+  Orange: "#ffa500",
+  Pink: "#ffc0cb",
+};
 const colors = [
   "#44ff84",
   "#ffdd45",
@@ -226,7 +234,8 @@ export function draw(canvas, s, map, o, time, view?) {
     shade.addColorStop(pos, "rgba(0,5,11," + alpha + ")");
   g.fillStyle = shade;
   g.fillRect(0, 0, W, H);
-  const palette = o.color === "Multi" ? colors : [o.color];
+  const single = routeColors[o.color];
+  const palette = single ? [single] : colors;
   const paths = Array.from({ length: palette.length * 2 }, () => new Path2D());
   const segments: number[] = [];
   const recent = new Path2D();
