@@ -1,3 +1,4 @@
+import { historyLayer } from "./preview";
 import { clamp } from "./story";
 // Glow gradients append two hex digits for opacity, so use six-digit RGB.
 const routeColors: Record<string, string> = {
@@ -182,7 +183,7 @@ export function camera(canvas, s, o, time, view = { x: 0, y: 0, z: 1 }) {
     days,
   };
 }
-export function draw(canvas, s, map, o, time, view?) {
+export function draw(canvas, s, map, o, time, view?, preview = false) {
   const g: CanvasRenderingContext2D = canvas.getContext("2d", { alpha: false });
   const frame = camera(canvas, s, o, time, view);
   const {
@@ -203,7 +204,7 @@ export function draw(canvas, s, map, o, time, view?) {
     pts,
     days,
   } = frame;
-  g.imageSmoothingQuality = "high";
+  g.imageSmoothingQuality = preview ? "low" : "high";
   g.globalAlpha = 1;
   g.fillStyle = "#102821";
   g.fillRect(0, 0, W, H);
@@ -236,12 +237,22 @@ export function draw(canvas, s, map, o, time, view?) {
   g.fillRect(0, 0, W, H);
   const single = routeColors[o.color];
   const palette = single ? [single] : colors;
+
+  const nearestHistory = preview
+    ? historyLayer(canvas, g, frame, o, palette, glow)
+    : null;
   const paths = Array.from({ length: palette.length * 2 }, () => new Path2D());
   const segments: number[] = [];
   const recent = new Path2D();
   const seen = new Set();
   g.globalCompositeOperation = "lighter";
-  for (let i = 1; i <= lo; i++) {
+
+  let first = 1;
+  if (preview) {
+    first = Math.max(1, lo);
+    while (first > 1 && target - pts[first - 2].km < s.km * 0.003) first--;
+  }
+  for (let i = first; i <= lo; i++) {
     const r = pts[i],
       q = pts[i - 1];
     if (r.cut || (!o.history && r.date !== p.date)) continue;
@@ -256,6 +267,12 @@ export function draw(canvas, s, map, o, time, view?) {
       Math.min(v, l) > H
     )
       continue;
+
+    if (preview && i < lo) {
+      recent.moveTo(j, l);
+      recent.lineTo(u, v);
+      continue;
+    }
     const ci = r.day % palette.length,
       path = paths[ci * 2 + Number(r.dash)];
     path.moveTo(j, l);
@@ -367,7 +384,7 @@ export function draw(canvas, s, map, o, time, view?) {
       )
         continue;
       // Distance to the nearest already-drawn segment in screen space.
-      let nearest = Infinity;
+      let nearest = nearestHistory?.(u, v) ?? Infinity;
       for (let i = 0; i < segments.length; i += 4) {
         const dx = segments[i + 2],
           dy = segments[i + 3],

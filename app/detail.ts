@@ -5,6 +5,9 @@ export function detail(signal: AbortSignal) {
   const ready = new Map<string, ImageBitmap>(),
     pending = new Map<string, Promise<void>>();
   const waiting: Array<() => void> = [];
+
+  let latency = 0;
+  const retryAfter = new Map<string, number>();
   let active = 0;
   function pump() {
     while (active < 10 && waiting.length) {
@@ -26,6 +29,7 @@ export function detail(signal: AbortSignal) {
           signal.throwIfAborted();
           let blob = blobs.get(key);
           if (!blob) {
+            const started = performance.now();
             for (let i = 0; i < 3; i++) {
               try {
                 const r = await fetch(
@@ -46,6 +50,7 @@ export function detail(signal: AbortSignal) {
                 if (i === 2 || signal.aborted) throw e;
               }
             }
+            latency = 0.8 * latency + 0.2 * (performance.now() - started);
             blobs.set(key, blob);
             if (blobs.size > 3000) blobs.delete(blobs.keys().next().value);
           }
@@ -103,6 +108,21 @@ export function detail(signal: AbortSignal) {
     return list;
   }
   return {
+    horizon() {
+      return clamp(5 + latency / 250, 5, 10);
+    },
+    preload(frames) {
+      // Reserve capacity for the current viewport. Avoid queues of obsolete
+      // requests when scrubbing or moving across many regions.
+      const now = performance.now();
+      for (let i = 0; i < frames.length; i++) {
+        for (const { key } of visible(frames[i])) {
+          if (pending.size >= (i === 0 ? 18 : 10)) return;
+          if (pending.has(key) || (retryAfter.get(key) || 0) > now) continue;
+          get(key)?.catch(() => retryAfter.set(key, performance.now() + 15000));
+        }
+      }
+    },
     async load(frames) {
       const keys = new Set<string>();
       for (const frame of frames)

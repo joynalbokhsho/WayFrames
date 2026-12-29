@@ -36,7 +36,6 @@ const sample = demo(),
   };
 const origin = { x: 0, y: 0, z: 1 };
 function App() {
-  const [buffering, buffer] = useState(false);
   const [rows, setRows] = useState<any[]>(null),
     [o, set] = useState(initial),
     [notice, msg] = useState(""),
@@ -96,74 +95,63 @@ function App() {
   }, [s, retry]);
   useEffect(() => {
     if (!s || !canvas.current) return;
-    buffer(false);
-    let lastPreload = -Infinity,
-      disposed = false,
-      fetching = false;
-    let id,
-      last = performance.now();
-    const tick = (now) => {
-      if (
-        play &&
-        map &&
-        pct < 0 &&
-        map.detail.complete(camera(canvas.current, s, o, at.current, view))
-      ) {
-        const v =
-          at.current +
-          (clamp((now - last) / 1000, 0, 0.15) * speed) /
-            (rows ? Math.max(5, o.duration) : 23);
-        jump(v > 1 ? 0 : v);
-      }
-      last = now;
 
+    const surface = canvas.current;
+    let disposed = false,
+      id = 0,
+      last = performance.now(),
+      next = last,
+      preloadAt = -Infinity,
+      reportAt = -Infinity;
+    const duration = rows ? Math.max(5, o.duration) : 23;
+    const interval = 1000 / 30;
+    const paint = () => draw(surface, s, map, o, at.current, view, true);
+    if (!play || !map || pct >= 0) {
+      paint();
       if (map && pct < 0) {
-        const frame = camera(canvas.current, s, o, at.current, view);
-
-        const missing = !map.detail.complete(frame);
-        buffer(missing);
-        if (!fetching && (missing || (play && now - lastPreload > 300))) {
-          lastPreload = now;
-          fetching = true;
-          const frames = [frame];
-          if (play)
-            for (const dt of [0.15, 0.35, 0.65, 1])
-              frames.push(
-                camera(
-                  canvas.current,
-                  s,
-                  o,
-                  Math.min(
-                    1,
-                    at.current +
-                      (dt * speed) / (rows ? Math.max(5, o.duration) : 23),
-                  ),
-                  view,
-                ),
-              );
+        const frame = camera(surface, s, o, at.current, view);
+        if (!map.detail.complete(frame))
           map.detail
-            .load(frames)
+            .load([frame])
             .then(() => {
-              if (!disposed && !play) buffer(false);
-              if (!disposed && !play)
-                draw(canvas.current, s, map, o, at.current, view);
+              if (!disposed) paint();
             })
-            .catch((e) => {
-              if (!disposed) {
-                msg(e.message);
-                buffer(false);
-                if (play) toggle(false);
-              }
-            })
-            .finally(() => (fetching = false));
-        }
+            .catch(() => {
+              if (!disposed)
+                msg("Showing the base map. Detailed tiles are unavailable.");
+            });
       }
-      if (
-        !map ||
-        map.detail.complete(camera(canvas.current, s, o, at.current, view))
-      )
-        draw(canvas.current, s, map, o, at.current, view);
-      if (play && map && pct < 0) id = requestAnimationFrame(tick);
+      return () => {
+        disposed = true;
+      };
+    }
+    const tick = (now) => {
+      id = requestAnimationFrame(tick);
+      if (now + 1 < next) return;
+      next += interval;
+      if (next < now) next = now + interval;
+      // Keep time independent of tile I/O. Skip late frames, never queue redraws.
+      at.current =
+        (at.current + (Math.max(0, now - last) * speed) / (1000 * duration)) %
+        1;
+      last = now;
+      if (now - reportAt >= 100) {
+        seek(at.current);
+        reportAt = now;
+      }
+      if (now - preloadAt >= 200) {
+        preloadAt = now;
+        const frames = [];
+        const horizon = map.detail.horizon();
+        for (let i = 0; i <= Math.ceil(horizon * 3); i++) {
+          const dt = i === 0 ? 0 : i === 1 ? 0.15 : (i - 1) / 3;
+          const time = at.current + (dt * speed) / duration;
+          if (time > 1) break;
+          frames.push(camera(surface, s, o, time, view));
+        }
+        map.detail.preload(frames);
+      }
+      paint();
     };
     tick(last);
     return () => {
@@ -582,9 +570,7 @@ function App() {
                     }
                   }}
                 />
-                {buffering && map && (
-                  <div className="loading">Loading satellite detail…</div>
-                )}{" "}
+
                 {!map && (
                   <div className="loading">
                     Loading map <progress value={loaded} />
@@ -602,7 +588,10 @@ function App() {
               <div className="controls">
                 <button
                   aria-label={play ? "Pause" : "Play"}
-                  onClick={() => toggle(!play)}
+                  onClick={() => {
+                    seek(at.current);
+                    toggle(!play);
+                  }}
                 >
                   {play ? "Ⅱ" : "▶"}
                 </button>
