@@ -1,0 +1,460 @@
+import { clamp } from "./story";
+const colors = [
+  "#44ff84",
+  "#ffdd45",
+  "#42ddff",
+  "#ff61bd",
+  "#ffa744",
+  "#a590ff",
+];
+const ease = (x) => x * x * (3 - 2 * x);
+const mix = (a, b, f) => a + (b - a) * f;
+const date = (d) =>
+  new Date(d + "T12:00:00").toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+const glows = new Map();
+function glow(color) {
+  if (!glows.has(color)) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 128;
+    const g = c.getContext("2d"),
+      r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    r.addColorStop(0, "white");
+    r.addColorStop(0.1, color);
+    r.addColorStop(0.38, color + "55");
+    r.addColorStop(1, color + "00");
+    g.fillStyle = r;
+    g.fillRect(0, 0, 128, 128);
+    glows.set(color, c);
+  }
+  return glows.get(color);
+}
+
+// Normalized travel progress at five-second intervals in the supplied 40s reference.
+function pace(t) {
+  const stops = [0.85, 5, 10, 15, 20, 25, 30, 35, 35.75];
+  const fractions = [
+    0, 0.07785, 0.26797, 0.46122, 0.632, 0.70893, 0.79542, 0.96487, 1,
+  ];
+  const i = stops.findIndex((n) => n >= t);
+  if (i === 0) return 0;
+  if (i < 0) return 1;
+  const slope = (j) =>
+    (fractions[j + 1] - fractions[j]) / (stops[j + 1] - stops[j]);
+  const tangent = (j) =>
+    j === 0 || j === stops.length - 1
+      ? 0
+      : 2 / (1 / slope(j - 1) + 1 / slope(j));
+  const dt = stops[i] - stops[i - 1],
+    u = (t - stops[i - 1]) / dt;
+  return (
+    mix(fractions[i - 1], fractions[i], ease(u)) +
+    dt * u * (1 - u) * ((1 - u) * tangent(i - 1) - u * tangent(i))
+  );
+}
+
+export function positionForDate(s, o, day) {
+  const point = s.pts.find((p) => p.date >= day);
+  if (!point) return 0.91;
+  let a = 0,
+    b = 36;
+  for (let i = 0; i < 24; i++) {
+    const mid = (a + b) / 2;
+    if (
+      (o.pace === "Reference" ? pace(mid) : clamp((mid - 0.85) / 34.9)) *
+        s.km <=
+      point.km
+    )
+      a = mid;
+    else b = mid;
+  }
+  return b / 40;
+}
+export function camera(canvas, s, o, time, view = { x: 0, y: 0, z: 1 }) {
+  const g: CanvasRenderingContext2D = canvas.getContext("2d", { alpha: false });
+  const W = canvas.width,
+    H = canvas.height,
+    U = Math.min(W, (H * 9) / 16) / 405;
+  const { pts, cameras, full, days } = s;
+  const t = time * 40,
+    progress = o.pace === "Reference" ? pace(t) : clamp((t - 0.85) / 34.9),
+    target = progress * s.km;
+  let lo = 0,
+    hi = pts.length - 1;
+  while (lo < hi) {
+    const m = (lo + hi) >> 1;
+    if (pts[m].km < target) lo = m + 1;
+    else hi = m;
+  }
+  const p = pts[lo],
+    prev = pts[Math.max(0, lo - 1)],
+    f = clamp((target - prev.km) / (p.km - prev.km || 1));
+  const x = mix(prev.x, p.x, f),
+    y = mix(prev.y, p.y, f);
+  // Uniform cubic B-spline keeps camera velocity continuous across samples.
+  const n = Math.min(199, Math.floor(progress * 200)),
+    k = progress * 200 - n;
+  const weights = [
+    (1 - k) ** 3,
+    4 - 6 * k * k + 3 * k ** 3,
+    1 + 3 * k + 3 * k * k - 3 * k ** 3,
+    k ** 3,
+  ];
+  const follow = (fn) =>
+    weights.reduce(
+      (sum, w, i) => sum + (w * fn(cameras[clamp(n + i - 1, 0, 200)])) / 6,
+      0,
+    );
+  const end = ease(clamp((t - 34) / 2.6)),
+    wide = o.camera === "Overview" ? 1 : end;
+  const size = (c) => Math.max(c.w * 1.38, ((c.h * W) / H) * 1.59, 0.00055);
+  const followWidth = Math.exp(
+    mix(
+      follow((c) => Math.log(size(c))),
+      Math.log(size(full)),
+      wide,
+    ),
+  );
+  // Hold on the first fix, then pull back while tracking the departing marker.
+  // At 1080p the opening spans just over four level-14 satellite tiles.
+  const reveal = o.camera === "Overview" ? 1 : ease(clamp((t - 0.65) / 1.65));
+  const openingWidth = Math.min(followWidth, 1080 / (256 * 2 ** 14));
+  const width = mix(openingWidth, followWidth, reveal) / view.z;
+  const scale = W / width;
+  const cx = mix(
+    x,
+    mix(
+      follow((c) => c.x),
+      full.x,
+      wide,
+    ),
+    reveal,
+  );
+  const cy = mix(
+    y,
+    mix(
+      follow((c) => c.y),
+      full.y,
+      wide,
+    ),
+    reveal,
+  );
+  const X = (v) => (v - cx) * scale + W * (0.5 + view.x),
+    Y = (v) => (v - cy) * scale + H * (0.52 + view.y);
+
+  return {
+    W,
+    H,
+    U,
+    t,
+    progress,
+    target,
+    lo,
+    p,
+    x,
+    y,
+    end,
+    scale,
+    X,
+    Y,
+    pts,
+    days,
+  };
+}
+export function draw(canvas, s, map, o, time, view?) {
+  const g: CanvasRenderingContext2D = canvas.getContext("2d", { alpha: false });
+  const frame = camera(canvas, s, o, time, view);
+  const {
+    W,
+    H,
+    U,
+    t,
+    progress,
+    target,
+    lo,
+    p,
+    x,
+    y,
+    end,
+    scale,
+    X,
+    Y,
+    pts,
+    days,
+  } = frame;
+  g.imageSmoothingQuality = "high";
+  g.globalAlpha = 1;
+  g.fillStyle = "#102821";
+  g.fillRect(0, 0, W, H);
+  for (const tile of [
+    ...(map?.tiles || []),
+    ...(map?.detail?.tiles(frame) || []),
+  ]) {
+    const w = scale / tile.n,
+      v = Y(tile.y),
+      u = X(tile.x);
+    if (u < W && v < H && v + w > 0 && u + w > 0)
+      g.drawImage(tile.img, u, v, w + 0.5, w + 0.5);
+  }
+  g.fillStyle =
+    o.style === "Dark"
+      ? "#001423b8"
+      : o.style === "Light"
+        ? "#f7f2da66"
+        : "#00141855";
+  g.fillRect(0, 0, W, H);
+  const shade = g.createLinearGradient(0, 0, 0, H);
+  for (const [pos, alpha] of [
+    [0, 0.91],
+    [0.35, 0.13],
+    [0.65, 0.09],
+    [1, 0.91],
+  ])
+    shade.addColorStop(pos, "rgba(0,5,11," + alpha + ")");
+  g.fillStyle = shade;
+  g.fillRect(0, 0, W, H);
+  const palette = o.color === "Multi" ? colors : [o.color];
+  const paths = Array.from({ length: palette.length * 2 }, () => new Path2D());
+  const segments: number[] = [];
+  const recent = new Path2D();
+  const seen = new Set();
+  g.globalCompositeOperation = "lighter";
+  for (let i = 1; i <= lo; i++) {
+    const r = pts[i],
+      q = pts[i - 1];
+    if (r.cut || (!o.history && r.date !== p.date)) continue;
+    const u = X(i === lo ? x : r.x),
+      v = Y(i === lo ? y : r.y),
+      j = X(q.x),
+      l = Y(q.y);
+    if (
+      Math.max(u, j) < 0 ||
+      Math.min(u, j) > W ||
+      Math.max(v, l) < 0 ||
+      Math.min(v, l) > H
+    )
+      continue;
+    const ci = r.day % palette.length,
+      path = paths[ci * 2 + Number(r.dash)];
+    path.moveTo(j, l);
+    path.lineTo(u, v);
+    if (o.labels) segments.push(j, l, u - j, v - l);
+    if (target - q.km < s.km * 0.003) {
+      recent.moveTo(j, l);
+      recent.lineTo(u, v);
+    }
+    if (i % 8 === 0 && o.glow) {
+      const id = Math.floor(u / U / 3) + ":" + Math.floor(v / U / 3);
+      if (!seen.has(id)) {
+        seen.add(id);
+        g.globalAlpha = 0.12 * o.glow;
+        g.drawImage(glow(palette[ci]), u - 6 * U, v - 6 * U, 12 * U, 12 * U);
+      }
+    }
+  }
+  g.globalCompositeOperation = "source-over";
+  g.lineCap = "round";
+  for (let i = 0; i < paths.length; i++) {
+    g.strokeStyle = palette[i >> 1];
+    g.setLineDash(i % 2 ? [3 * U, 4 * U] : []);
+    for (const [w, alpha] of [
+      [7, 0.065 * o.glow],
+      [3, 0.19 * o.glow],
+      [0.92, 0.79],
+    ]) {
+      g.lineWidth = w * U * o.weight;
+      g.globalAlpha = alpha;
+      g.stroke(paths[i]);
+    }
+  }
+  g.setLineDash([]);
+  g.strokeStyle = palette[p.day % palette.length];
+  g.shadowBlur = 9 * U * o.glow;
+  g.shadowColor = palette[p.day % palette.length];
+  g.lineWidth = 1.7 * U * o.weight;
+  g.globalAlpha = 0.92 * (1 - end);
+  g.stroke(recent);
+  g.shadowBlur = 0;
+  g.globalCompositeOperation = "lighter";
+  const color = palette[p.day % palette.length];
+  g.globalAlpha = (1 - end) * Math.min(1, o.glow);
+  for (const radius of [24 + 3 * Math.sin(t * 4), 13, 5])
+    g.drawImage(
+      glow(color),
+      X(x) - radius * U,
+      Y(y) - radius * U,
+      2 * radius * U,
+      2 * radius * U,
+    );
+  g.globalCompositeOperation = "source-over";
+  g.globalAlpha = 1;
+
+  function text(
+    str,
+    px,
+    py,
+    size,
+    weight = 700,
+    align: CanvasTextAlign = "center",
+    opacity = 1,
+    max = W * 0.91,
+  ) {
+    g.save();
+    g.font = weight + " " + size * U + "px Montserrat Variable, sans-serif";
+    g.fillStyle = "white";
+    g.textAlign = align;
+    g.shadowColor = "#000a";
+    g.shadowBlur = 3 * U;
+    g.globalAlpha = opacity;
+    g.fillText(str, px, py, max);
+    g.restore();
+  }
+  if (o.labels) {
+    const boxes = [];
+    const opening = map?.startName && t < 2.4;
+    if (opening) {
+      const u = clamp(X(pts[0].x), W * 0.24, W * 0.76),
+        v = clamp(Y(pts[0].y) - 28 * U, H * 0.34, H * 0.76);
+      if (v > H * 0.31 && v < H * 0.8) {
+        boxes.push({ u, v });
+        text(
+          map.startName,
+          u,
+          v,
+          14,
+          750,
+          "center",
+          1 - ease(clamp((t - 1.7) / 0.7)),
+          W * 0.46,
+        );
+      }
+    }
+    for (const label of map?.labels || []) {
+      if (opening && label.name === map.startName) continue;
+      if (label.rank >= 20 && boxes.length >= 4) break;
+      const u = X(label.x),
+        v = Y(label.y);
+      if (
+        u < 28 * U ||
+        u > W - 24 * U ||
+        v < H * 0.32 ||
+        v > H * 0.81 ||
+        boxes.some(
+          (b) => Math.abs(b.u - u) < 81 * U && Math.abs(b.v - v) < 36 * U,
+        )
+      )
+        continue;
+      // Distance to the nearest already-drawn segment in screen space.
+      let nearest = Infinity;
+      for (let i = 0; i < segments.length; i += 4) {
+        const dx = segments[i + 2],
+          dy = segments[i + 3],
+          a = u - segments[i],
+          b = v - segments[i + 1];
+        const f = clamp((a * dx + b * dy) / (dx * dx + dy * dy || 1));
+        nearest = Math.min(nearest, (a - f * dx) ** 2 + (b - f * dy) ** 2);
+      }
+      const opacity =
+        ease(clamp((19 - Math.sqrt(nearest) / U) / 8)) *
+        ease(clamp(Math.min(v - H * 0.32, H * 0.81 - v) / (18 * U)));
+      if (opacity < 0.04) continue;
+      boxes.push({ u, v });
+      text(label.name, u, v - 6 * U, 9, 680, "center", opacity, 90 * U);
+    }
+  }
+  const dist = (d) =>
+    Math.round(d * (o.miles ? 0.621371 : 1)).toLocaleString("en-US") +
+    (o.miles ? " mi" : " km");
+  const summary = t >= 35.75;
+
+  if (o.distance) text(dist(target), W / 2, H * 0.168, 47, 750);
+  if (o.dates)
+    text(
+      summary ? s.active + " days on the move" : date(p.date),
+      W / 2,
+      H * 0.214,
+      17,
+      750,
+    );
+  text(
+    summary ? date(pts[0].date) + " – " + date(pts.at(-1).date) : o.title,
+    W / 2,
+    H * 0.249,
+    11,
+    500,
+  );
+  const handle = o.handle.trim().replace(/^@/, "");
+  function instagram(u, v, r) {
+    g.save();
+    g.translate(u, v);
+    g.scale(r, r);
+    g.strokeStyle = "white";
+    if (r > 14 * U) {
+      const grad = g.createLinearGradient(-1, 1, 1, -1);
+      grad.addColorStop(0, "#ffb233");
+      grad.addColorStop(0.5, "#ff2266");
+      grad.addColorStop(1, "#9c32ef");
+      g.strokeStyle = grad;
+    }
+    g.lineWidth = 0.18;
+    g.beginPath();
+    g.roundRect(-1, -1, 2, 2, 0.53);
+    g.stroke();
+    g.beginPath();
+    g.arc(0, 0, 0.48, 0, 7);
+    g.stroke();
+    g.fillStyle = "white";
+    g.beginPath();
+    g.arc(0.57, -0.56, 0.13, 0, 7);
+    g.fill();
+    g.restore();
+  }
+  if (handle) {
+    instagram(W - 36 * U, H * 0.256, 11 * U);
+    text("@" + handle, W - 24 * U, H * 0.294, 11, 750, "right");
+  }
+  if (!summary && o.distance && t > 1) {
+    const d = (days.get(p.date) || 0) * (o.miles ? 0.621371 : 1);
+
+    text(
+      "+" + d.toFixed(1) + (o.miles ? " mi" : " km"),
+      W / 2,
+      H * 0.876,
+      23,
+      800,
+      "center",
+      clamp((t - 1) * 3),
+    );
+  }
+  if (handle && o.outro && t > 37.35) {
+    g.fillStyle = "rgba(0,0,0," + 0.8 * clamp((t - 37.35) * 1.7) + ")";
+    g.fillRect(0, 0, W, H);
+    instagram(W / 2, H * 0.46, 18 * U);
+    text("@" + handle, W / 2, H * 0.535, 21, 750);
+  }
+  text(
+    "Sentinel-2 cloudless by EOX (modified Copernicus Sentinel data 2016) · CC BY 4.0 · colours changed",
+    W / 2,
+    H * 0.95,
+    5.5,
+    500,
+    "center",
+    0.82,
+  );
+  text(
+    "© OpenStreetMap contributors · OpenMapTiles · OpenFreeMap",
+    W / 2,
+    H * 0.964,
+    5.5,
+    500,
+    "center",
+    0.82,
+  );
+  if (t < 0.65) {
+    g.fillStyle = "rgba(0,0,0," + 0.32 * (1 - t / 0.65) + ")";
+    g.fillRect(0, 0, W, H);
+  }
+}

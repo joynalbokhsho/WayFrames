@@ -1,0 +1,121 @@
+import { clamp } from "./story";
+// Tab-only caches. Keep compressed images longer than decoded GPU resources.
+const blobs = new Map<string, Blob>();
+export function detail(signal: AbortSignal) {
+  const ready = new Map<string, ImageBitmap>(),
+    pending = new Map<string, Promise<void>>();
+  const waiting: Array<() => void> = [];
+  let active = 0;
+  function pump() {
+    while (active < 10 && waiting.length) {
+      active++;
+      waiting.shift()();
+    }
+  }
+  function get(key: string) {
+    if (ready.has(key)) {
+      const img = ready.get(key);
+      ready.delete(key);
+      ready.set(key, img);
+      return;
+    }
+    if (pending.has(key)) return pending.get(key);
+    const task = new Promise<void>((resolve, reject) => {
+      waiting.push(async () => {
+        try {
+          signal.throwIfAborted();
+          let blob = blobs.get(key);
+          if (!blob) {
+            for (let i = 0; i < 3; i++) {
+              try {
+                const r = await fetch(
+                  "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/" +
+                    key +
+                    ".jpg",
+                  {
+                    signal: AbortSignal.any([
+                      signal,
+                      AbortSignal.timeout(12000),
+                    ]),
+                  },
+                );
+                if (!r.ok) throw Error("Tile unavailable");
+                blob = await r.blob();
+                break;
+              } catch (e) {
+                if (i === 2 || signal.aborted) throw e;
+              }
+            }
+            blobs.set(key, blob);
+            if (blobs.size > 3000) blobs.delete(blobs.keys().next().value);
+          }
+          const img = await createImageBitmap(blob);
+          if (signal.aborted) {
+            img.close();
+            signal.throwIfAborted();
+          }
+          ready.set(key, img);
+          if (ready.size > 384) {
+            const first = ready.keys().next().value;
+            ready.get(first).close();
+            ready.delete(first);
+          }
+          resolve();
+        } catch {
+          reject(
+            Error(
+              "Satellite detail unavailable. Check your connection and retry.",
+            ),
+          );
+        } finally {
+          active--;
+          pending.delete(key);
+          queueMicrotask(pump);
+        }
+      });
+    });
+    pending.set(key, task);
+    pump();
+    return task;
+  }
+  signal.addEventListener("abort", () => {
+    ready.forEach((i) => i.close());
+    ready.clear();
+  });
+  function visible({ scale, X, Y, W, H }) {
+    const z = clamp(Math.ceil(Math.log2(scale / 256) - 0.22), 1, 14),
+      n = 2 ** z;
+    const left = -X(0) / scale,
+      top = -Y(0) / scale;
+    const list = [];
+    for (let x = Math.floor(left * n); x < (left + W / scale) * n; x++)
+      for (
+        let y = Math.max(0, Math.floor(top * n));
+        y < Math.min(n, (top + H / scale) * n);
+        y++
+      )
+        list.push({
+          key: z + "/" + y + "/" + (((x % n) + n) % n),
+          x: x / n,
+          y: y / n,
+          n,
+        });
+    return list;
+  }
+  return {
+    async load(frames) {
+      const keys = new Set<string>();
+      for (const frame of frames)
+        for (const tile of visible(frame)) keys.add(tile.key);
+      await Promise.all([...keys].map(get));
+    },
+    tiles(frame) {
+      return visible(frame)
+        .map((t) => ({ ...t, img: ready.get(t.key) }))
+        .filter((t) => t.img);
+    },
+    complete(frame) {
+      return visible(frame).every((t) => ready.has(t.key));
+    },
+  };
+}

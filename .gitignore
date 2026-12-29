@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.json
+!package*.json
+!tsconfig.json
+*.mp4
+*.webm
+*.jpg
+*.png
+.private/
