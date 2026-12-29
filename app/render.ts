@@ -99,6 +99,131 @@ export function positionForDate(s, o, day) {
   }
   return b / 40;
 }
+// Cache expiry times in playback coordinates so seeking and exporting yield
+// the same fading trails, even across days with no recorded travel.
+const expirations = new WeakMap<
+  object,
+  { key: string; events: { time: number; indices: number[] }[] }
+>();
+function trailEvents(s, o) {
+  const key = o.history + "/" + o.pace;
+  const cached = expirations.get(s);
+  if (cached?.key === key) return cached.events;
+  const byDay = new Map<number, number[]>();
+  const events = [];
+  let oldest = Infinity;
+  for (let i = 1; i < s.pts.length; i++) {
+    const point = s.pts[i];
+    if (point.cut) continue;
+    const day = point.calendarDay;
+    const first = trailStart(day, o.history);
+    if (first > oldest) {
+      const indices = [];
+      for (const [date, segments] of byDay)
+        if (date < first) {
+          for (const index of segments) indices.push(index);
+          byDay.delete(date);
+        }
+      if (indices.length) {
+        const target = s.pts[i - 1].km / s.km;
+        let a = 0.85,
+          b = 35.75;
+        for (let j = 0; j < 24; j++) {
+          const mid = (a + b) / 2;
+          if (
+            (o.pace === "Reference" ? pace(mid) : (mid - 0.85) / 34.9) < target
+          )
+            a = mid;
+          else b = mid;
+        }
+        events.push({ time: b / 40, indices });
+      }
+      oldest = Math.min(...byDay.keys());
+    }
+    oldest = Math.min(oldest, day);
+    if (!byDay.has(day)) byDay.set(day, []);
+    byDay.get(day).push(i);
+  }
+  expirations.set(s, { key, events });
+  return events;
+}
+function fadingTrails(g: CanvasRenderingContext2D, s, o, time, frame, palette) {
+  if (!Number.isFinite(frame.trailStart)) return;
+  const { X, Y, U, W, H, pts } = frame;
+  const duration = Math.min(1.4 / (o.duration || 60), 0.065);
+  const events = trailEvents(s, o);
+  g.save();
+  g.lineCap = "round";
+  for (const event of events) {
+    if (event.time > time) break;
+    const age = (time - event.time) / duration;
+    if (age >= 1) continue;
+    const drift = ease(age),
+      alpha = 1 - drift;
+    const paths = new Map<number, Path2D>();
+    const wisps = new Set<number>();
+    for (const i of event.indices) {
+      const r = pts[i],
+        q = pts[i - 1];
+      const x = X(r.x),
+        y = Y(r.y),
+        a = X(q.x),
+        b = Y(q.y);
+      if (
+        Math.max(a, x) < -32 * U ||
+        Math.min(a, x) > W + 32 * U ||
+        Math.max(b, y) < -32 * U ||
+        Math.min(b, y) > H + 32 * U
+      )
+        continue;
+      const k = (r.day % palette.length) * 2 + Number(r.dash);
+      if (!paths.has(k)) paths.set(k, new Path2D());
+      const path = paths.get(k)!;
+      const steps = Math.min(
+        48,
+        Math.max(1, Math.ceil(Math.hypot(x - a, y - b) / (10 * U))),
+      );
+      for (let j = 0; j <= steps; j++) {
+        const u = mix(a, x, j / steps),
+          v = mix(b, y, j / steps);
+        const wave =
+          Math.sin(u / (24 * U) + age * 3) + Math.cos(v / (17 * U) - age * 2);
+        const px = u + drift * U * 6 * wave,
+          py = v - drift * U * (17 + 4 * wave);
+        if (j === 0) path.moveTo(px, py);
+        else path.lineTo(px, py);
+        // One soft puff per cell prevents dense GPS clusters turning opaque.
+        const cell = Math.floor(px / (8 * U)) + 4096 * Math.floor(py / (8 * U));
+        if (j && !wisps.has(cell)) {
+          wisps.add(cell);
+          const radius = (6 + drift * (15 + 3 * wave)) * U;
+          g.globalAlpha = 0.46 * Math.sin(Math.PI * age) * alpha;
+          g.drawImage(
+            glow(palette[k >> 1]),
+            px - radius,
+            py - radius,
+            radius * 2,
+            radius * 2,
+          );
+        }
+      }
+    }
+    for (const [k, path] of paths) {
+      g.strokeStyle = palette[k >> 1];
+      g.setLineDash(k % 2 ? [3 * U, 4 * U] : []);
+      for (const [width, opacity] of [
+        [7 + 17 * drift, 0.065 * o.glow],
+        [3 + 10 * drift, 0.19 * o.glow],
+        [0.92 + 5 * drift, 0.79 * alpha * alpha],
+      ]) {
+        g.lineWidth = width * U * o.weight;
+        g.globalAlpha = opacity * alpha;
+        g.stroke(path);
+      }
+    }
+  }
+  g.restore();
+}
 export function camera(canvas, s, o, time, view = { x: 0, y: 0, z: 1 }) {
   const g: CanvasRenderingContext2D = canvas.getContext("2d", { alpha: false });
   const W = canvas.width,
@@ -239,6 +364,7 @@ export function draw(canvas, s, map, o, time, view?, preview = false) {
   const single = routeColors[o.color];
   const palette = single ? [single] : colors;
 
+  fadingTrails(g, s, o, time, frame, palette);
   const nearestHistory = preview
     ? historyLayer(canvas, g, frame, o, palette, glow)
     : null;
