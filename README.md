@@ -242,6 +242,9 @@ The counter endpoints run when Redis is configured, analytics are enabled, and `
 | `/api/visit` | POST | Record a browser visit and deduplicate daily, weekly, and all-time counts |
 | `/api/render` | POST | Count a completed render with a separate event ID |
 | `/api/stats` | GET | Read aggregate visitor and render totals |
+| `/api/realtime` | GET | Read the last 30 minutes of visitor counts by country |
+
+**Live around the world** appears below the visitor cards. Visible tabs refresh once per minute. Redis counts each browser ID once, using the latest `x-vercel-ip-country` value. Missing or invalid codes appear as Unknown (`ZZ`). The public API returns aggregate counts only. GET responses can be cached for 15 seconds. Network location, browser storage and different consent rules can produce different counts from GA4. No additional credentials are needed.
 
 ### Static hosting
 
@@ -300,6 +303,8 @@ When distributing copies, preserve the copyright and license notices, identify y
 For deployments, point the source links in the footer and terms at a publicly accessible copy matching the deployed revision, including build scripts and changes. Verify access while signed out. Keep credentials, private location files and generated exports outside the source distribution.
 
 ### Assets and third-party notices
+
+- The live map uses Natural Earth via world-atlas and locally hosted [flag-icons](https://github.com/lipis/flag-icons) ([MIT license](app/public/flag-icons-LICENSE.txt)).
 
 - User Timeline files, uploaded audio and personal data remain under their owners’ rights. Creating a video or report does not by itself apply the software license to it.
 - The bundled WayFrames soundtracks are provided for use in travel videos. The software license covers the code. For standalone redistribution of the recordings, contact the maintainer.

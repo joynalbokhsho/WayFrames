@@ -1,0 +1,209 @@
+.public-stats:has(+ .live-world) {
+  margin-bottom: 16px;
+}
+.live-world {
+  width: min(90%, 1080px);
+  margin: 0 auto 54px;
+  padding: clamp(18px, 3vw, 32px);
+  border: 1px solid var(--edge);
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 28% 54%, #1b3832, transparent 64%), #101e1b;
+  font-variant-numeric: tabular-nums;
+}
+.live-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.live-heading small {
+  font: 700 11px monospace;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+}
+.live-heading i,
+.live-map i {
+  display: inline-block;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 12px #bdff9199;
+  position: relative;
+  aspect-ratio: 1;
+}
+.live-heading i {
+  width: 8px;
+  margin-right: 6px;
+}
+.live-heading h2 {
+  font-size: clamp(24px, 3.5vw, 38px);
+  line-height: 1.15;
+  margin: 8px 0 0;
+  letter-spacing: -0.05em;
+}
+.live-number {
+  font-weight: 700;
+  color: var(--accent);
+  font-size: 36px;
+  letter-spacing: -0.04em;
+}
+.live-number span + span,
+.live-world p {
+  font-size: 12px;
+  color: #bad0c8;
+  font-weight: 500;
+  letter-spacing: normal;
+}
+.live-world p {
+  margin: 12px 0 0;
+}
+.live-layout {
+  display: grid;
+  grid-template-columns: 1.8fr 1fr;
+  gap: 4%;
+  align-items: center;
+}
+.live-map {
+  position: relative;
+  background-image:
+    linear-gradient(#87eacd09 1px, transparent 1px),
+    linear-gradient(90deg, #87eacd09 1px, transparent 1px);
+  background-size: 8.333% 20%;
+}
+.live-map canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.live-map i {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: #67e3cc;
+  border: 1px solid #10241c;
+}
+.live-map i.lit {
+  background: var(--accent);
+  z-index: 1;
+  outline: 1px solid #bdff9180;
+  outline-offset: 4px;
+}
+.live-map i.lit:after,
+.live-heading i:after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+}
+.live-list {
+  max-height: 330px;
+  overflow: auto;
+  padding: 0 6px;
+}
+.live-list button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 22px minmax(0, 1fr) auto 38px;
+  overflow-wrap: anywhere;
+  align-items: center;
+  gap: 7px 10px;
+  text-align: left;
+  line-height: 1.3;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  background: none;
+  color: var(--ink);
+  padding: 11px 0;
+  border: none;
+  border-radius: 0;
+  white-space: normal;
+}
+.live-list button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.live-list img {
+  width: 22px;
+  border-radius: 3px;
+}
+.live-list small {
+  text-align: right;
+  color: #adc6be;
+}
+.live-list b,
+.live-list button[aria-pressed="true"],
+.live-list button:hover {
+  color: var(--accent);
+  background: transparent;
+}
+.live-track {
+  grid-column: 2/-1;
+  background: #2b413b;
+  height: 4px;
+  border-radius: 8px;
+}
+.live-track i {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  background: #63c9b5;
+  border-radius: inherit;
+}
+.live-list [aria-pressed="true"] i {
+  background: var(--accent);
+}
+.live-list .live-more {
+  display: block;
+  color: var(--accent);
+  text-align: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .live-map i.lit:after,
+  .live-heading i:after {
+    animation: visitor-pulse 2.6s ease-out infinite;
+  }
+  .live-track i {
+    transform-origin: left;
+    animation: visitor-bar 0.7s ease-out;
+    transition: width 0.6s;
+  }
+}
+@keyframes visitor-pulse {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.8);
+  }
+}
+@keyframes visitor-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (max-width: 780px) {
+  .live-layout {
+    grid-template-columns: 100%;
+    gap: 14px;
+  }
+  .live-heading {
+    margin-bottom: 16px;
+  }
+  .live-number {
+    font-size: 28px;
+  }
+  .live-map i {
+    max-width: 10px;
+  }
+  .live-list {
+    padding: 0;
+  }
+  .live-list button {
+    font-size: 13px;
+  }
+}

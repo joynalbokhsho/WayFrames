@@ -1,5 +1,6 @@
 import { Redis } from "ioredis";
 import { createHmac, randomUUID } from "node:crypto";
+import iso from "i18n-iso-countries";
 
 let connection;
 function database() {
@@ -89,10 +90,60 @@ if action=='render' and redis.call('SET',KEYS[6],'1','NX','EX',604800) then
 end
 result[4]=tonumber(redis.call('GET',KEYS[4])) or 0
 return result`;
+// Sorted sets contain browser IDs scored by last activity. The reverse
+// lookup moves a returning browser between countries in one atomic step.
+const presence = `
+local now=tonumber(ARGV[1])
+local id=ARGV[2]
+local country=ARGV[3]
+local prefix='wayframe:live:'
+if id~='' then
+ local visitor=prefix..'visitor:'..id
+ local previous=redis.call('GET',visitor)
+ if previous and previous~=country then
+  redis.call('ZREM',prefix..previous,id)
+ end
+ redis.call('SET',visitor,country,'EX',1800)
+ redis.call('ZADD',prefix..country,now,id)
+ redis.call('EXPIRE',prefix..country,1800)
+ redis.call('SADD',KEYS[1],country)
+ redis.call('EXPIRE',KEYS[1],1800)
+end
+local result={}
+for _,code in ipairs(redis.call('SMEMBERS',KEYS[1])) do
+ local key=prefix..code
+ redis.call('ZREMRANGEBYSCORE',key,'-inf',now-1800000)
+ local n=redis.call('ZCARD',key)
+ if n==0 then redis.call('SREM',KEYS[1],code)
+ else table.insert(result,code) table.insert(result,n) end
+end
+return result`;
+
+async function live(id = "", country = "") {
+  const code =
+    typeof country === "string" &&
+    /^[A-Z]{2}$/.test(country) &&
+    (iso.isValid(country) || country === "XK")
+      ? country
+      : "ZZ";
+  const result = await database().eval(
+    presence,
+    1,
+    "wayframe:live:countries",
+    Date.now(),
+    id,
+    code,
+  );
+  const countries = {};
+  for (let i = 0; i < result.length; i += 2)
+    countries[result[i]] = Number(result[i + 1]);
+  return countries;
+}
+
 export function endpoint(action) {
   return async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
-    const read = action === "stats";
+    const read = action === "stats" || action === "realtime";
     if (req.method !== (read ? "GET" : "POST")) return res.status(405).end();
     if (
       !process.env.REDIS_URL ||
@@ -101,6 +152,11 @@ export function endpoint(action) {
     )
       return res.status(204).end();
     try {
+      if (action === "realtime") {
+        const countries = await live();
+        res.setHeader("Cache-Control", "public, max-age=0, s-maxage=15");
+        return res.status(200).json({ countries });
+      }
       const [day, week] = periods(
         new Date(),
         process.env.ANALYTICS_TIMEZONE || "Asia/Dhaka",
@@ -145,12 +201,18 @@ export function endpoint(action) {
       );
       if (!counts) return res.status(429).end();
       const [today, weekly, total, renders] = counts;
+      const countries =
+        action === "render"
+          ? undefined
+          : await live(id, req.headers["x-vercel-ip-country"]).catch(
+              () => undefined,
+            );
       res.setHeader("X-Wayframe-Counters", "integer-v1");
       if (read)
         res.setHeader("Cache-Control", "public, max-age=0, s-maxage=15");
       return res
         .status(200)
-        .json({ today, weekly, total, renders: Number(renders) });
+        .json({ today, weekly, total, renders: Number(renders), countries });
     } catch {
       return res.status(503).end();
     }

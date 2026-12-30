@@ -1,4 +1,7 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useEffect } from "react";
+
+import { Count } from "./Count";
+import { LiveVisitors } from "./LiveVisitors";
 
 const labels = {
   today: "Visitors today",
@@ -6,7 +9,9 @@ const labels = {
   total: "All-time visitors",
   renders: "Videos rendered",
 };
-type Stats = Record<keyof typeof labels, number>;
+type Stats = Record<keyof typeof labels, number> & {
+  countries?: Record<string, number>;
+};
 const local =
   import.meta.env.DEV ||
   ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
@@ -33,7 +38,11 @@ async function request(action: string, id?: string) {
     )
   )
     return;
-  window.dispatchEvent(new CustomEvent("wayframe:counts", { detail: data }));
+  window.dispatchEvent(
+    new CustomEvent("wayframe:counts", {
+      detail: { ...data, preserveLive: action === "render" },
+    }),
+  );
   return true;
 }
 
@@ -42,64 +51,36 @@ export async function recordRender() {
 }
 
 const format = new Intl.NumberFormat("en-US");
-function Count({ value }: { value: number }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const current = useRef(0);
-  useEffect(() => {
-    const start = current.current;
-    const node = ref.current!;
-    function paint(n: number) {
-      current.current = n;
-      node.textContent = format.format(n);
-    }
-    if (
-      matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      start === value
-    ) {
-      paint(value);
-      return;
-    }
-    let frame = 0;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      const begin = performance.now();
-      function tick(now: number) {
-        const t = Math.min(1, Math.max(0, (now - begin) / 1100));
-        paint(Math.round(start + (value - start) * (1 - (1 - t) ** 3)));
-        if (t < 1) frame = requestAnimationFrame(tick);
-      }
-      frame = requestAnimationFrame(tick);
-    });
-    observer.observe(node);
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-    };
-  }, [value]);
-  return <span ref={ref} aria-hidden="true" />;
-}
-
 export function PublicStats() {
   const [stats, setStats] = useState<Stats | null>(null);
   useEffect(() => {
     if (local) return;
-    const receive = (event: CustomEvent<Stats>) => setStats(event.detail);
+    const receive = (event: CustomEvent<Stats & { preserveLive: boolean }>) =>
+      setStats((previous) => ({
+        ...event.detail,
+        countries: event.detail.preserveLive
+          ? previous?.countries
+          : event.detail.countries,
+      }));
     window.addEventListener("wayframe:counts", receive);
-    let visited = false;
+    let id: string = crypto.randomUUID();
+    try {
+      id = localStorage.getItem("wayframe:visitor") || id;
+      localStorage.setItem("wayframe:visitor", id);
+    } catch {
+      // With storage disabled, read aggregates without creating extra visitors.
+      id = "";
+    }
+    let last = 0;
     const refresh = async () => {
-      if (document.hidden) return;
-      try {
-        if (!visited) {
-          const stored = localStorage.getItem("wayframe:visitor");
-          const id = stored || crypto.randomUUID();
-          const accepted = await request("visit", id);
-          visited = true;
-          if (accepted && !stored) localStorage.setItem("wayframe:visitor", id);
-          return;
-        }
-      } catch {}
-      await request("stats").catch(() => {});
+      if (document.hidden || Date.now() - last < 10000) return;
+      last = Date.now();
+      if (id && (await request("visit", id).catch(() => false))) return;
+      if (!(await request("stats").catch(() => false))) {
+        setStats(
+          (previous) => previous && { ...previous, countries: undefined },
+        );
+      }
     };
     void refresh();
     const timer = setInterval(refresh, 60000);
@@ -112,36 +93,39 @@ export function PublicStats() {
   }, []);
   if (!stats) return null;
   return (
-    <section className="public-stats" aria-label="WayFrames activity">
-      {(Object.keys(labels) as (keyof Stats)[]).map((k, i) => (
-        <div key={k}>
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path
-              d={
-                [
-                  "M3 12h4l3-8 4 16 3-8h4",
-                  "M4 6h16v14H4zM8 4v4m8-4v4M4 11h16m-12 4h2m4 0h2",
-                  "M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M3 12h18M12 3q-8 9 0 18 8-9 0-18",
-                  "M3 5h18v14H3zM10 9l5 3-5 3z",
-                ][i]
-              }
-            />
-          </svg>
-          <Count value={stats[k]} />
-          <small>
-            {labels[k]}
-            <span className="count-readable"> {format.format(stats[k])}</span>
-          </small>
-        </div>
-      ))}
-    </section>
+    <>
+      <section className="public-stats" aria-label="WayFrames activity">
+        {(Object.keys(labels) as (keyof typeof labels)[]).map((k, i) => (
+          <div key={k}>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path
+                d={
+                  [
+                    "M3 12h4l3-8 4 16 3-8h4",
+                    "M4 6h16v14H4zM8 4v4m8-4v4M4 11h16m-12 4h2m4 0h2",
+                    "M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M3 12h18M12 3q-8 9 0 18 8-9 0-18",
+                    "M3 5h18v14H3zM10 9l5 3-5 3z",
+                  ][i]
+                }
+              />
+            </svg>
+            <Count value={stats[k]} />
+            <small>
+              {labels[k]}
+              <span className="count-readable"> {format.format(stats[k])}</span>
+            </small>
+          </div>
+        ))}
+      </section>
+      <LiveVisitors countries={stats.countries} />
+    </>
   );
 }
