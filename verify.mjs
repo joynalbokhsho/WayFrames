@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   story,
   demo,
-  dailyDistance,
+  monthlyDistance,
   trailStart,
   inTrail,
 } from "./app/story.ts";
@@ -22,13 +22,40 @@ for (const [mode, length] of [
 }
 assert.ok(inTrail(today - 365, trailStart(today, "All routes"), today));
 const journey = story(demo());
+const dates = [
+  "2025-12-30",
+  "2025-12-31",
+  "2026-01-01",
+  "2026-01-02",
+  "2026-02-01",
+];
+const months = story(
+  dates.flatMap((date, i) =>
+    [0, 1].map((j) => ({
+      date,
+      t: Date.parse(date) + j * 600000,
+      lat: 0,
+      lon: (2 * i + j) * 0.01,
+    })),
+  ),
+);
+const unit = months.pts[1].km;
+for (const [i, expected] of [1, 2, 1, 2, 1].entries()) {
+  const p = months.pts[2 * i + 1];
+  assert.ok(Math.abs(monthlyDistance(p, p.km) - expected * unit) < 1e-8);
+  assert.ok(
+    Math.abs(monthlyDistance(p, p.km - unit) - (expected - 1) * unit) < 1e-8,
+  );
+}
+assert.equal(months.active, 5);
 for (const [index, point] of journey.pts.entries()) {
   const previous = journey.pts[index - 1] ?? point;
-  const start = previous.date === point.date ? previous.dayKm : 0;
-  assert.ok(Math.abs(dailyDistance(point, previous.km) - start) < 1e-8);
-  const halfway = dailyDistance(point, (previous.km + point.km) / 2);
-  assert.ok(Math.abs(halfway - (start + point.dayKm) / 2) < 1e-8);
-  assert.equal(dailyDistance(point, point.km), point.dayKm);
+  const start =
+    previous.date.slice(0, 7) === point.date.slice(0, 7) ? previous.monthKm : 0;
+  assert.ok(Math.abs(monthlyDistance(point, previous.km) - start) < 1e-8);
+  const halfway = monthlyDistance(point, (previous.km + point.km) / 2);
+  assert.ok(Math.abs(halfway - (start + point.monthKm) / 2) < 1e-8);
+  assert.equal(monthlyDistance(point, point.km), point.monthKm);
 }
 assert.ok(story(demo()).km > 0);
 assert.throws(() => story([]));

@@ -1,5 +1,5 @@
 import { historyLayer } from "./preview";
-import { clamp, dailyDistance, trailStart, inTrail } from "./story";
+import { clamp, monthlyDistance, trailStart, inTrail } from "./story";
 
 function websiteCredit() {
   const value = import.meta.env.VITE_WEBSITE_URL?.trim();
@@ -581,7 +581,7 @@ export function draw(canvas, s, map, o, time, view?, preview = false) {
     text("@" + handle, W - 24 * U, H * 0.294, 11, 750, "right");
   }
   if (o.distance && t < 36.5) {
-    const d = dailyDistance(p, target) * (o.miles ? 0.621371 : 1);
+    const d = monthlyDistance(p, target) * (o.miles ? 0.621371 : 1);
 
     text(
       "+" + d.toFixed(1) + (o.miles ? " mi" : " km"),

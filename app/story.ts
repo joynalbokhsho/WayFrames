@@ -30,7 +30,7 @@ function measure(rows: Fix[], noise: number) {
       date,
       calendarDay: Date.parse(date) / 86400000,
       km,
-      dayKm: 0,
+      monthKm: 0,
       cut: true,
       dash: false,
       day: days.size,
@@ -59,8 +59,10 @@ function measure(rows: Fix[], noise: number) {
       p.dash = h > 0.35 || d > 3;
       if (!p.cut) km += d;
       p.km = km;
-      p.dayKm = (days.get(date) || 0) + (km - last.km);
-      days.set(date, p.dayKm);
+      const segmentKm = km - last.km;
+      days.set(date, (days.get(date) || 0) + segmentKm);
+      const sameMonth = date.slice(0, 7) === last.date.slice(0, 7);
+      p.monthKm = (sameMonth ? last.monthKm : 0) + segmentKm;
     }
     pts.push(p);
     last = p;
@@ -69,11 +71,11 @@ function measure(rows: Fix[], noise: number) {
   return { pts, km, days, skipped };
 }
 // Subtract the undrawn part of this segment so seeking works in either direction.
-export function dailyDistance(
-  point: { dayKm: number; km: number },
+export function monthlyDistance(
+  point: { monthKm: number; km: number },
   target: number,
 ) {
-  return clamp(point.dayKm - (point.km - target), 0, point.dayKm);
+  return clamp(point.monthKm - (point.km - target), 0, point.monthKm);
 }
 export function story(rows: Fix[]) {
   // Suppress stationary drift for drawing. Count active days before simplification.
