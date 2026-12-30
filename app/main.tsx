@@ -148,13 +148,15 @@ function App() {
     [play, toggle] = useState(true),
     [pos, seek] = useState(0),
     [speed, rate] = useState(1),
-    [view, move] = useState(origin),
+    [customView, move] = useState(origin),
     [ios, phone] = useState(false),
     [retry, again] = useState(0);
   const canvas = useRef<HTMLCanvasElement>(null),
     abort = useRef<AbortController>(null),
     drag = useRef(null),
     at = useRef(0);
+  const view = o.camera === "Custom" ? customView : origin;
+  const canDrag = !!rows && o.camera === "Custom" && pct < 0;
   const years = useMemo(
     () =>
       Array.from(new Set<string>((rows || []).map((r) => r.date.slice(0, 4))))
@@ -779,47 +781,35 @@ function App() {
                   width={w}
                   height={h}
                   ref={canvas}
+                  className={canDrag ? "movable" : undefined}
                   onPointerDown={(e) => {
-                    if (!rows || o.camera === "Centered" || pct >= 0) return;
+                    if (!canDrag || !e.isPrimary) return;
                     e.currentTarget.setPointerCapture(e.pointerId);
-                    drag.current = [
-                      e.clientX,
-                      e.clientY,
-                      view,
-                      o.pointX,
-                      o.pointY,
-                    ];
+                    drag.current = [e.clientX, e.clientY, o.pointX, o.pointY];
                   }}
                   onPointerUp={() => (drag.current = null)}
                   onPointerCancel={() => (drag.current = null)}
                   onPointerMove={(e) => {
-                    if (drag.current) {
-                      const [x, y, v, startX, startY] = drag.current;
+                    if (canDrag && drag.current && e.isPrimary) {
+                      const [x, y, startX, startY] = drag.current;
                       toggle(false);
-                      if (o.camera === "Custom") {
-                        const rect = e.currentTarget.getBoundingClientRect();
-                        const pointX = clamp(
-                          Math.round(
-                            startX + (100 * (e.clientX - x)) / rect.width,
-                          ),
-                          10,
-                          90,
-                        );
-                        const pointY = clamp(
-                          Math.round(
-                            startY + (100 * (e.clientY - y)) / rect.height,
-                          ),
-                          32,
-                          78,
-                        );
-                        set((old) => ({ ...old, pointX, pointY }));
-                        return;
-                      }
-                      move({
-                        ...v,
-                        x: v.x + (e.clientX - x) / e.currentTarget.clientWidth,
-                        y: v.y + (e.clientY - y) / e.currentTarget.clientHeight,
-                      });
+
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const pointX = clamp(
+                        Math.round(
+                          startX + (100 * (e.clientX - x)) / rect.width,
+                        ),
+                        10,
+                        90,
+                      );
+                      const pointY = clamp(
+                        Math.round(
+                          startY + (100 * (e.clientY - y)) / rect.height,
+                        ),
+                        32,
+                        78,
+                      );
+                      set((old) => ({ ...old, pointX, pointY }));
                     }
                   }}
                 />
@@ -866,30 +856,34 @@ function App() {
               </div>
               {rows ? (
                 <div className="tabs">
-                  <button
-                    onClick={() =>
-                      move({ ...view, z: clamp(view.z * 1.5, 0.5, 8) })
-                    }
-                  >
-                    ＋
-                  </button>
-                  <button
-                    onClick={() =>
-                      move({ ...view, z: clamp(view.z / 1.5, 0.5, 8) })
-                    }
-                  >
-                    −
-                  </button>
-                  <button
-                    disabled={pct >= 0}
-                    onClick={() => {
-                      move(origin);
-                      if (o.camera === "Custom")
-                        set((old) => ({ ...old, pointX: 50, pointY: 50 }));
-                    }}
-                  >
-                    Reset
-                  </button>
+                  {canDrag && (
+                    <>
+                      {" "}
+                      <button
+                        onClick={() =>
+                          move({ ...view, z: clamp(view.z * 1.5, 0.5, 8) })
+                        }
+                      >
+                        ＋
+                      </button>
+                      <button
+                        onClick={() =>
+                          move({ ...view, z: clamp(view.z / 1.5, 0.5, 8) })
+                        }
+                      >
+                        −
+                      </button>
+                      <button
+                        onClick={() => {
+                          move(origin);
+
+                          set((old) => ({ ...old, pointX: 50, pointY: 50 }));
+                        }}
+                      >
+                        Reset
+                      </button>
+                    </>
+                  )}{" "}
                   <button onClick={() => rate(speed === 2 ? 0.5 : speed * 2)}>
                     {speed}×
                   </button>
