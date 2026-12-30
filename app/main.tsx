@@ -1,3 +1,4 @@
+import { TravelStats } from "./TravelStats";
 import { PublicStats, recordRender } from "./PublicStats";
 import { TimelineGuide } from "./TimelineGuide";
 import { pruneTiles } from "./tileStore";
@@ -512,13 +513,14 @@ function App() {
                   </div>
                 )}
                 {s ? (
-                  <p className="stats">
-                    {Math.round(
-                      s.km * (o.miles ? 0.621371 : 1),
-                    ).toLocaleString()}{" "}
-                    {o.miles ? "mi" : "km"} · {s.active} days on the move ·{" "}
-                    {s.pts.length.toLocaleString()} points
-                  </p>
+                  <TravelStats
+                    journey={s}
+                    miles={o.miles}
+                    onJump={(date) => {
+                      toggle(false);
+                      jump(positionForDate(s, o, date));
+                    }}
+                  />
                 ) : (
                   <p>
                     No usable routes in this period. Select a wider date range.
