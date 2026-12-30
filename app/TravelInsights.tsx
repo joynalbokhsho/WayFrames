@@ -3,90 +3,7 @@ import React, { useMemo, useRef, useState, useEffect } from "react";
 import { analyze, yearly, dayLabel, cityKey } from "./insights";
 import "./insights.css";
 
-const formats = [
-  { ratio: "9:16", title: "Portrait", size: "1080 × 1920", file: "Travel-Map" },
-  {
-    ratio: "16:9",
-    title: "Landscape",
-    size: "1920 × 1080",
-    file: "Travel-Map-16x9",
-  },
-];
-
-function MapDialog({ prepare, close }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [urls, setUrls] = useState<string[]>([]);
-  const [error, setError] = useState(false);
-  useEffect(() => {
-    dialog.current.showModal();
-    let cancelled = false;
-    const previews: string[] = [];
-    async function render() {
-      for (const format of formats) {
-        const blob = await prepare("Travel map " + format.ratio);
-        if (cancelled) return;
-        previews.push(URL.createObjectURL(blob));
-      }
-      setUrls(previews);
-    }
-    render().catch(() => {
-      if (!cancelled) setError(true);
-    });
-    return () => {
-      cancelled = true;
-      previews.forEach((url) => URL.revokeObjectURL(url));
-    };
-  }, []);
-  return (
-    <dialog
-      className="map-dialog"
-      ref={dialog}
-      aria-labelledby="map-title"
-      onClose={close}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) dialog.current.close();
-      }}
-    >
-      <div>
-        <button
-          className="map-close"
-          aria-label="Close preview"
-          onClick={() => dialog.current.close()}
-        >
-          ×
-        </button>
-        <h3 id="map-title">Download your travel map</h3>
-        <small>
-          Choose a format. Check your route for private places before sharing.
-        </small>
-        {!urls.length ? (
-          <p role="status">
-            {error
-              ? "Could not create previews. Close and try again."
-              : "Preparing both previews…"}
-          </p>
-        ) : (
-          <div className="map-options">
-            {formats.map(({ ratio, title, size, file }, i) => (
-              <a
-                key={ratio}
-                href={urls[i]}
-                download={"WayFrames-" + file + ".png"}
-              >
-                <img src={urls[i]} alt={title + " travel map preview"} />
-                <b>
-                  {title} · {ratio}
-                </b>
-                <small>{size} px</small>
-                <span>Download PNG ↓</span>
-              </a>
-            ))}
-          </div>
-        )}
-      </div>
-    </dialog>
-  );
-}
+import { ShareGallery } from "./ShareGallery";
 
 function Activity({ s, dist, jump, disabled }) {
   const data = useMemo(() => {
@@ -446,19 +363,6 @@ export const Insights = React.memo(function Insights({
     (km * (miles ? 0.621371 : 1)).toLocaleString("en-US", {
       maximumFractionDigits: 1,
     }) + (miles ? " mi" : " km");
-  const [status, setStatus] = useState("");
-  const [preview, setPreview] = useState(false);
-  const prepare = async (kind: string) =>
-    (await import("./report")).save(
-      kind,
-      s,
-      info,
-      dist,
-      years,
-      facts,
-      miles,
-      map,
-    );
   const facts = [
     ["Longest continuous route", dist(info.longest)],
     [
@@ -488,52 +392,20 @@ export const Insights = React.memo(function Insights({
   ];
   return (
     <>
-      <section
-        className="report-downloads"
-        aria-label="Travel report downloads"
-      >
-        <div className="ins-panel">
-          <h3>Save your travel report</h3>
-          <small>
-            Download your travel map for Stories (1080 × 1920) or landscape
-            screens (1920 × 1080). Review your routes and report details before
-            sharing.
-          </small>
-          <div className="ins-tools">
-            <button
-              disabled={!map}
-              aria-haspopup="dialog"
-              onClick={() => {
-                setStatus("");
-                setPreview(true);
-              }}
-            >
-              Travel map
-            </button>
-            {preview && (
-              <MapDialog prepare={prepare} close={() => setPreview(false)} />
-            )}
-            {["Story", "Square", "Recap", "PDF", "CSV"].map((kind) => (
-              <button
-                key={kind}
-                onClick={async () => {
-                  setStatus("Preparing " + kind + "…");
-                  try {
-                    await prepare(kind);
-                    setStatus(kind + " ready.");
-                  } catch {
-                    setStatus("Could not create the report. Please try again.");
-                  }
-                }}
-              >
-                {kind}
-                {kind !== "PDF" && kind !== "CSV" ? " PNG" : ""} ↓
-              </button>
-            ))}
-          </div>
-          {status}
-        </div>
-      </section>
+      <ShareGallery
+        data={{ s, info, dist, map }}
+        report={async (kind) =>
+          (await import("./report")).report(
+            kind,
+            s,
+            info,
+            dist,
+            years,
+            facts,
+            miles,
+          )
+        }
+      />
       <TravelStats
         journey={s}
         miles={miles}
