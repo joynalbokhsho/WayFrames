@@ -154,8 +154,8 @@ If an area must stay private from map providers, remove it from a copy of the fi
 Install Git, Node.js 22.13 or later, and npm. Use the repository root for all commands. The studio and demo work without Redis, an API key, or a personal Timeline file. Internet access is needed for the external map layers.
 
 ```sh
-git clone https://github.com/joynalbokhsho/WayFrame.git
-cd WayFrame
+git clone https://github.com/joynalbokhsho/WayFrames.git
+cd WayFrames
 npm ci
 npm run dev
 ```
@@ -262,7 +262,7 @@ Copyright © 2026 Joynal Bokhsho and WayFrames contributors.
 
 WayFrames is free software. You can use, study, modify and redistribute its original code under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). It is provided without warranty, including any implied warranty of merchantability or fitness for a particular purpose. See the full license for details.
 
-[Project repository](https://github.com/joynalbokhsho/WayFrame) · [GNU AGPLv3 text](https://www.gnu.org/licenses/agpl-3.0.html)
+[Project repository](https://github.com/joynalbokhsho/WayFrames) · [GNU AGPLv3 text](https://www.gnu.org/licenses/agpl-3.0.html)
 
 When distributing copies, preserve the copyright and license notices, identify your changes and their dates, and meet the corresponding source requirements. If you modify WayFrames and let users interact with it over a network, prominently offer those users the corresponding source of your running version at no charge. See sections 5, 6 and 13 of the license.
 

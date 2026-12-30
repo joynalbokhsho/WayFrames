@@ -1143,7 +1143,7 @@ function App() {
           </a>
           .{" "}
           <a
-            href="https://github.com/joynalbokhsho/WayFrame"
+            href="https://github.com/joynalbokhsho/WayFrames"
             target="_blank"
             rel="noopener"
           >
