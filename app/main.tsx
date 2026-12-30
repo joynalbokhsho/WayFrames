@@ -378,7 +378,7 @@ function App() {
     <>
       <header>
         <strong>
-          <i>⌁</i> Wayframe
+          <i>⌁</i> WayFrames
         </strong>
         {rows ? (
           <button
@@ -912,7 +912,7 @@ function App() {
       <footer>
         <div className="footer-credit">
           <span>
-            © {new Date().getFullYear()} WayFrame by{" "}
+            © {new Date().getFullYear()} WayFrames by{" "}
             <a href="https://github.com/joynalbokhsho">
               @joynalbokhsho on GitHub
             </a>

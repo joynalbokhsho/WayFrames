@@ -112,7 +112,7 @@ export function PublicStats() {
   }, []);
   if (!stats) return null;
   return (
-    <section className="public-stats" aria-label="WayFrame activity">
+    <section className="public-stats" aria-label="WayFrames activity">
       {(Object.keys(labels) as (keyof Stats)[]).map((k, i) => (
         <div key={k}>
           <svg
