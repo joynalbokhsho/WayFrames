@@ -588,75 +588,6 @@ fieldset .check {
     grid-template-columns: 1fr;
   }
 }
-.stats {
-  margin: 18px 0;
-  padding: 18px;
-  border: 1px solid #364f44;
-  border-radius: 16px;
-  background: linear-gradient(115deg, #1b332b, #10201c);
-  font-variant-numeric: tabular-nums;
-}
-.stats dl {
-  display: grid;
-  align-items: end;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px 8px;
-  margin: 14px 0;
-}
-.stats dt,
-.stats small {
-  color: #bfd0c8;
-  font-size: 12px;
-}
-.stats dd {
-  margin: 2px 0 0;
-  font-size: clamp(16px, 2vw, 22px);
-  font-weight: 700;
-  letter-spacing: -0.04em;
-}
-.stats .peak-day {
-  color: var(--accent);
-  background: none;
-  border: none;
-  padding: 4px 0;
-  font-size: 13px;
-  text-align: left;
-}
-.stats .peak-day:hover {
-  text-decoration: underline;
-}
-.stats details {
-  margin: 12px 0 0;
-  padding: 12px 0 0;
-  font-size: 13px;
-}
-.month-list {
-  max-height: 230px;
-  overflow: auto;
-  margin: 12px 0;
-}
-.month-list > div {
-  display: grid;
-  grid-template-columns: 68px 1fr 88px;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  padding: 5px 0;
-}
-.month-list > div > div {
-  background: #354a42;
-  border-radius: 6px;
-}
-.month-list span:last-child {
-  text-align: right;
-}
-.month-list i {
-  display: block;
-  height: 6px;
-  border-radius: 6px;
-  background: linear-gradient(90deg, #6ee4be, var(--accent));
-}
-
 article,
 footer,
 details {
@@ -905,5 +836,164 @@ details {
   }
   .public-stats > div:nth-child(3) {
     border: 0;
+  }
+}
+
+.stats {
+  width: min(90%, 1080px);
+  margin: 0 auto 56px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: #c1d1cb;
+}
+.travel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.stats h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(32px, 4vw, 48px);
+}
+.stats h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 17px;
+  letter-spacing: -0.025em;
+}
+.travel-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(320px, 1fr);
+  gap: 16px;
+  margin: 24px 0 16px;
+}
+.travel-chart,
+.travel-highlights,
+.stats dl {
+  border: 1px solid var(--edge);
+  border-radius: 22px;
+  padding: clamp(16px, 2vw, 28px);
+  background: #14211e;
+}
+.travel-chart {
+  background:
+    radial-gradient(ellipse at top left, #274836, transparent 78%), #11201e;
+}
+.trip-total {
+  font-weight: 700;
+  font-size: clamp(32px, 4.4vw, 58px);
+  letter-spacing: -0.06em;
+  color: var(--accent);
+  margin-bottom: 18px;
+}
+.travel-chart output {
+  color: var(--accent);
+  font-size: 13px;
+}
+.travel-bars {
+  display: flex;
+  gap: 6px;
+  overflow: auto;
+  align-items: flex-end;
+  margin-top: 16px;
+  background: repeating-linear-gradient(
+      0deg,
+      transparent 0 31px,
+      #ffffff0c 31px 32px
+    )
+    0 0/100% 128px no-repeat;
+}
+.travel-bars button,
+.travel-bars button[aria-pressed] {
+  border: 0;
+  background: none;
+  padding: 0 2px;
+  flex: 1;
+  min-width: 36px;
+  border-radius: 0;
+  font-size: 11px;
+  color: #bbcec6;
+  outline-offset: -2px;
+}
+.travel-bars i {
+  display: block;
+  max-width: 46px;
+  margin: 0 auto 9px;
+  background: linear-gradient(#65c4ad, #33796a);
+  border-radius: 6px 6px 1px 1px;
+}
+.travel-bars button:hover i,
+.travel-bars button[aria-pressed="true"] i {
+  background: linear-gradient(#d5ffad, #8ae779);
+}
+.travel-highlights button {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  padding: 16px 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--edge);
+  font-size: 13px;
+  text-align: left;
+  color: var(--ink);
+}
+.travel-highlights button span,
+.travel-highlights button:hover {
+  color: var(--accent);
+}
+.travel-highlights button + h3 {
+  margin-top: 28px;
+}
+.travel-split {
+  background: #65c4ad;
+  border-radius: 9px;
+  overflow: hidden;
+  margin: 16px 0 10px;
+}
+.travel-split i {
+  display: block;
+  height: 10px;
+  background: var(--accent);
+}
+.travel-highlights .travel-heading {
+  font-size: 12px;
+  color: #65c4ad;
+}
+.travel-highlights .travel-heading span:first-child {
+  color: var(--accent);
+}
+.stats dl {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px 14px;
+  margin: 0 0 12px;
+}
+.stats dt,
+.stats small {
+  font-size: 12px;
+}
+.stats dd {
+  margin: 4px 0 0;
+  font-size: clamp(17px, 2vw, 24px);
+  color: var(--ink);
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+@media (max-width: 800px) {
+  .travel-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stats dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .travel-chart .travel-heading {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }

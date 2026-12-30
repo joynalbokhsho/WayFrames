@@ -198,10 +198,18 @@ function App() {
       audio.pause();
     };
   }, [rows, o.music, play, map, pct >= 0, speed, o.duration, o.volume]);
-  const jump = (v) => {
+  const jump = React.useCallback((v) => {
     at.current = v;
     seek(v);
-  };
+  }, []);
+  const showTravelDay = React.useCallback(
+    (date: string) => {
+      toggle(false);
+      jump(positionForDate(s, o, date));
+      canvas.current?.scrollIntoView({ block: "center" });
+    },
+    [s, o, jump],
+  );
   useEffect(() => {
     const c = new AbortController();
     tiles(null);
@@ -512,16 +520,7 @@ function App() {
                     ))}
                   </div>
                 )}
-                {s ? (
-                  <TravelStats
-                    journey={s}
-                    miles={o.miles}
-                    onJump={(date) => {
-                      toggle(false);
-                      jump(positionForDate(s, o, date));
-                    }}
-                  />
-                ) : (
+                {!s && (
                   <p>
                     No usable routes in this period. Select a wider date range.
                   </p>
@@ -872,6 +871,15 @@ function App() {
           )}
         </section>
       </main>
+      {rows && s && (
+        <TravelStats
+          key={o.year + o.from + o.to}
+          journey={s}
+          miles={o.miles}
+          disabled={pct >= 0}
+          onJump={showTravelDay}
+        />
+      )}
       <PublicStats />
       <article id="guide">
         <h2>How to export your Timeline</h2>
