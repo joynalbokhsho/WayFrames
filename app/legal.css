@@ -1,3 +1,4 @@
+@import "./social.css";
 @import "@fontsource-variable/montserrat";
 * {
   box-sizing: border-box;
@@ -31,7 +32,7 @@ footer {
   margin-top: 64px;
   padding: 28px 0 46px;
 }
-footer a:last-child {
+footer > a:last-child {
   margin-left: auto;
 }
 a {
@@ -177,7 +178,7 @@ code {
     width: 30px;
     height: 30px;
   }
-  footer a:last-child {
+  footer > a:last-child {
     margin-left: 0;
   }
 }

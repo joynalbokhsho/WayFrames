@@ -1,3 +1,4 @@
+@import "./social.css";
 * {
   box-sizing: border-box;
 }
@@ -307,6 +308,7 @@ footer {
   padding: 28px 0;
 }
 .footer-credit {
+  align-items: center;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
