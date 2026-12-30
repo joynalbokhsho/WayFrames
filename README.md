@@ -1,6 +1,54 @@
 # WayFrames
 
-WayFrames turns a Google Maps Timeline export into a travel film and personal reports in your browser.
+[Open WayFrames](https://wayframes.vercel.app/) · [Privacy Policy](https://wayframes.vercel.app/privacy/) · [Terms and Conditions](https://wayframes.vercel.app/terms/) · [AGPL-3.0-only](LICENSE)
+
+WayFrames is an open-source travel film studio. Turn your Google Maps Timeline into an animated journey, explore your travel statistics and create shareable maps. Your Timeline and custom music are processed in your browser.
+
+## Make a travel film
+
+1. Export your Timeline from your phone. The [export guide](https://wayframes.vercel.app/#guide) covers Android and iPhone.
+2. Choose the JSON file in WayFrames. Select a year, all time or a custom date range. The editor starts with the latest recorded year.
+3. Preview the route. Choose Follow, Centered, Custom or Overview. Custom lets you position the moving point by dragging it or using sliders.
+4. Choose a duration between 5 and 1,000 seconds, an aspect ratio, a route style and an optional soundtrack. The default is a 60-second portrait film at 1080p and 30 fps.
+5. Select **Download video** and keep the tab open until the export finishes. The browser can fall back to WebM when MP4 encoding is unavailable.
+
+The selected period also controls the heatmap, calendar, travel statistics and report gallery. Download individual images, a PDF, a CSV or a ZIP. Review the full route, place names and any custom text before sharing.
+
+## Run locally
+
+Use Node.js 22.13 or later and npm. From the project root, run these commands.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite. Run `npm test` for regression checks and `npm run build` to type-check and produce the site in `dist/`. The automated checks work without personal location history. Use a recent browser with WebCodecs support for video exports.
+
+## Hosting and settings
+
+Deploy the Vite build over HTTPS. Static hosting serves the studio and legal pages. The optional public visitor and render counters use the functions in `api/` on Vercel and a standalone Redis instance.
+
+For local configuration, copy [.env.example](.env.example) to `.env`. For hosted builds, set the variables in your hosting provider’s settings. Restart Vite or rebuild after changing public values.
+
+| Variable | Purpose |
+| --- | --- |
+| `VITE_WEBSITE_URL` | Public credit on videos and images. Defaults to the deployed host. Set to `off` to hide it. |
+| `REDIS_URL` | Server-only connection URL for public counters. Keep this secret. |
+| `ANALYTICS_ENABLED` | Set to `false` to disable counters. |
+| `ANALYTICS_TIMEZONE` | Calendar boundaries for counters. Defaults to `Asia/Dhaka`. Weeks start on Monday. |
+
+Counters run only in Vercel production with Redis configured. For an independent installation, update the site identity, contact information, privacy disclosures and source links to match your service.
+
+## Data and limitations
+
+The studio reads Timeline paths in a browser worker. It also supports some legacy Records and Takeout formats. EOX and OpenFreeMap receive tile requests that can reveal approximate travel areas. Cached export tiles can be cleared in **Map and video settings**.
+
+Distances are estimates. Gaps of at least two hours and speeds of at least 900 km/h break a path. The renderer filters small movements and some GPS jumps. An active day has more than 1 km of movement. Nearby cities can include places you passed through. Long high-resolution exports depend on available memory, storage and browser support.
+
+## Contributing
+
+Use synthetic routes or the included Bangladesh border demo to reproduce issues. Include browser and device details, steps to reproduce and the expected result. Run the checks above before submitting changes. Keep private Timelines, screenshots with personal locations, credentials and generated exports out of issues and pull requests. For sensitive concerns, use the [maintainer’s profile](https://github.com/joynalbokhsho) to arrange a private contact channel.
 
 ## License
 
@@ -22,23 +70,3 @@ For deployments, point the source links in the footer and terms at a publicly ac
 - Map labels use [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [OpenMapTiles](https://openmaptiles.org/) and [OpenFreeMap](https://openfreemap.org/). Follow their data licenses and service terms.
 - Place estimates use [GeoNames](https://www.geonames.org/) via cities.json (CC BY 4.0) and [Natural Earth](https://www.naturalearthdata.com/) boundaries via world-atlas (ISC).
 - Montserrat is distributed under the SIL Open Font License 1.1. Mediabunny uses MPL 2.0. Other dependencies retain their respective licenses. Consult the installed packages for license texts and attribution notices.
-
-## Video website credit
-
-Set `VITE_WEBSITE_URL=https://example.com` in the project-root `.env` or your hosting provider's build environment. Restart Vite or rebuild and redeploy after changes. The preview and newly rendered videos display **© example.com** above the map credits. A URL path is preserved. Query strings and fragments are omitted. The text is part of the image and cannot be clicked.
-
-Leave the value blank to use the deployed host automatically (hidden during development), or set it to `off` to disable. Only use public values. Local `.env` files are excluded from Git and Vercel uploads.
-
-Run locally with Node 22.13+ and npm. Install dependencies with `npm ci`, start the development server with `npm run dev`, run local checks with `npm test` and build with `npm run build`. Publish only the generated `dist/` directory over HTTPS.
-
-## Make a travel film
-
-Open localhost in desktop Chrome or Edge. Choose a phone Timeline JSON export. The latest year opens automatically. Select another year, All time or Custom to change the period. For the reference look use 40 seconds, 9:16, Satellite, Reference pacing, Multi routes, Follow, 1080 and 30 fps. Enter your optional Instagram handle for the corner mark and outro. Wait for map loading to finish before downloading. Keep the tab open. The browser may offer WebM if H.264 is unavailable.
-
-Drag the preview to inspect the map. Zoom, playback speed and the scrubber are for inspection. The exported video follows the chosen automatic camera. The Reference option interpolates normalized progress from the supplied video. Even uses constant distance per frame. Neither copies frames from an existing video.
-
-## Data and limitations
-
-The file is read in a browser worker. Timeline paths are preferred. Legacy Records and activity exports have basic fallback support. Recording gaps of two hours or more and speeds of at least 900 km/h break a path. GPS jumps and movements under 2.5 metres are filtered for rendering. Active days count days above 1 km before small movement filtering. The estimates can miss flights and sparse recordings. Labels and map detail depend on tile availability. Long high-resolution exports can exhaust browser memory.
-
-EOX and OpenFreeMap receive requests for regional imagery and place names, revealing approximate map areas. Files and encoded frames stay local. Review the result for sensitive places before sharing. Keep personal files out of app/ and dist/. Do not distribute the private test folder or original inputs. The private regression in verify.mjs expects the original local test fixture when present. Review provider licensing and attribution before public launch.

@@ -1142,8 +1142,16 @@ function App() {
             GNU AGPLv3
           </a>
           .{" "}
+          <a
+            href="https://github.com/joynalbokhsho/WayFrame"
+            target="_blank"
+            rel="noopener"
+          >
+            Source on GitHub ↗
+          </a>
+          {" · "}
           <a href="/terms/#source" target="_blank" rel="noopener">
-            Source and licensing ↗
+            Licensing and source requests
           </a>
         </p>
         Satellite imagery ©{" "}
