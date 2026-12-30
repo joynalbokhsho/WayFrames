@@ -7,7 +7,7 @@
 
 **Turn your Google Maps Timeline into a travel film, an interactive map, and a set of shareable reports.** WayFrames is an open-source browser app. Choose a trip, a year, or your entire history, then watch your route unfold on a satellite map.
 
-[Open WayFrames](https://wayframes.vercel.app/) · [Wiki](https://github.com/joynalbokhsho/WayFrames/wiki) · [Get your Timeline](https://wayframes.vercel.app/#guide) · [Privacy Policy](https://wayframes.vercel.app/privacy/) · [Terms and Conditions](https://wayframes.vercel.app/terms/) · [AGPL-3.0-only](LICENSE)
+[Open WayFrames](https://wayframes.fun/) · [Wiki](https://github.com/joynalbokhsho/WayFrames/wiki) · [Get your Timeline](https://wayframes.fun/#guide) · [Privacy Policy](https://wayframes.fun/privacy/) · [Terms and Conditions](https://wayframes.fun/terms/) · [AGPL-3.0-only](LICENSE)
 
 [![Video export presets from 720p at 24 fps to 1080p at 60 fps, with four aspect ratios](docs/export.svg)](#video-export)
 [![App source snapshot by bytes at 563488f, TypeScript 81.6%, HTML 9.3%, CSS 9.1%](docs/languages.svg)](app/)
@@ -43,7 +43,7 @@ Try the **Bangladesh border demo** on the homepage before opening a personal fil
 
 ## Make your first film
 
-1. **Export your location history.** Use the phone that recorded your trips. The [illustrated guide](https://wayframes.vercel.app/#guide) has separate Android and iPhone instructions. Save the JSON somewhere you can find it.
+1. **Export your location history.** Use the phone that recorded your trips. The [illustrated guide](https://wayframes.fun/#guide) has separate Android and iPhone instructions. Save the JSON somewhere you can find it.
 2. **Choose your file.** Open WayFrames and select **Choose Timeline file**, or drag JSON files onto the upload area. The editor opens the most recent recorded year.
 3. **Select a travel period.** Pick a year, **All time**, or **Custom** for an inclusive start and end date. This selection drives the video, personal statistics, and downloads.
 4. **Preview the journey.** Set a title, duration, and aspect ratio. Use the scrubber, jump to a date, or select a recorded day in the travel calendar. Check the opening and ending for private locations.
@@ -167,7 +167,7 @@ Place matching uses nearby settlements and geographic boundaries. A city may be 
 
 ## Privacy and data flow
 
-On `wayframes.vercel.app`, Google Analytics loads only after a visitor chooses **Allow**. It measures page views, engagement and completed renders (`video_render_complete`). Change this choice through **Analytics settings** in the footer. This is independent of the Redis counters. Other hosts and local builds skip the Google tag.
+On `wayframes.fun`, Google Analytics loads only after a visitor chooses **Allow**. It measures page views, engagement and completed renders (`video_render_complete`). Change this choice through **Analytics settings** in the footer. This is independent of the Redis counters. Other hosts and local builds skip the Google tag.
 
 | Data | Where it goes |
 | --- | --- |
@@ -178,7 +178,7 @@ On `wayframes.vercel.app`, Google Analytics loads only after a visitor chooses *
 | Public counters | When enabled, the studio sends a random browser ID for visits and a separate random event ID for completed renders. The event payloads exclude travel data. |
 | Saved or shared media | Files go to your selected destination. A share target or cloud backup service may retain a copy. |
 
-If an area must stay private from map providers, remove it from a copy of the file **before importing**. Hiding labels or clearing the cache cannot undo earlier network requests. For retention periods, browser storage, and contact details, see the [Privacy Policy](https://wayframes.vercel.app/privacy/).
+If an area must stay private from map providers, remove it from a copy of the file **before importing**. Hiding labels or clearing the cache cannot undo earlier network requests. For retention periods, browser storage, and contact details, see the [Privacy Policy](https://wayframes.fun/privacy/).
 
 ## Run locally
 

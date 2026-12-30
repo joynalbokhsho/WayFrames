@@ -3,7 +3,7 @@ import "./analytics.css";
 const id = "G-982PP56BVR";
 const key = "wayframes:google-analytics";
 export const analyticsEnabled =
-  import.meta.env.PROD && location.origin === "https://wayframes.vercel.app";
+  import.meta.env.PROD && location.origin === "https://wayframes.fun";
 let allowed = false;
 let loaded = false;
 
