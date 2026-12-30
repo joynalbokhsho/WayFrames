@@ -1133,7 +1133,15 @@ function App() {
           </nav>
         </div>
         <p>
-          WayFrames is an open-source project in development.{" "}
+          WayFrames is an open-source project licensed under{" "}
+          <a
+            href="https://www.gnu.org/licenses/agpl-3.0.html"
+            target="_blank"
+            rel="noopener"
+          >
+            GNU AGPLv3
+          </a>
+          .{" "}
           <a href="/terms/#source" target="_blank" rel="noopener">
             Source and licensing ↗
           </a>

@@ -1,4 +1,27 @@
-# Maps Timeline
+# WayFrames
+
+WayFrames turns a Google Maps Timeline export into a travel film and personal reports in your browser.
+
+## License
+
+Copyright © 2026 Joynal Bokhsho and WayFrames contributors.
+
+WayFrames is free software. You can use, study, modify and redistribute its original code under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). It is provided without warranty, including any implied warranty of merchantability or fitness for a particular purpose. See the full license for details.
+
+[Project repository](https://github.com/joynalbokhsho/WayFrame) · [GNU AGPLv3 text](https://www.gnu.org/licenses/agpl-3.0.html)
+
+When distributing copies, preserve the copyright and license notices, identify your changes and their dates, and meet the corresponding source requirements. If you modify WayFrames and let users interact with it over a network, prominently offer those users the corresponding source of your running version at no charge. See sections 5, 6 and 13 of the license.
+
+For deployments, point the source links in the footer and terms at a publicly accessible copy matching the deployed revision, including build scripts and changes. Verify access while signed out. Keep credentials, private location files and generated exports outside the source distribution.
+
+### Assets and third-party notices
+
+- User Timeline files, uploaded audio and personal data remain under their owners’ rights. Creating a video or report does not by itself apply the software license to it.
+- The bundled WayFrames soundtracks are provided for use in travel videos. The software license covers the code. For standalone redistribution of the recordings, contact the maintainer.
+- Satellite imagery uses [EOX Sentinel-2 cloudless](https://cloudless.eox.at/) with modified Copernicus Sentinel data 2016, recoloured under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Preserve attribution and indicate changes.
+- Map labels use [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [OpenMapTiles](https://openmaptiles.org/) and [OpenFreeMap](https://openfreemap.org/). Follow their data licenses and service terms.
+- Place estimates use [GeoNames](https://www.geonames.org/) via cities.json (CC BY 4.0) and [Natural Earth](https://www.naturalearthdata.com/) boundaries via world-atlas (ISC).
+- Montserrat is distributed under the SIL Open Font License 1.1. Mediabunny uses MPL 2.0. Other dependencies retain their respective licenses. Consult the installed packages for license texts and attribution notices.
 
 ## Video website credit
 
