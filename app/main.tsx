@@ -184,6 +184,26 @@ function App() {
 
   const player = useRef<AudioContext>(null);
   const volumeNode = useRef<GainNode>(null);
+  useEffect(() => {
+    const pause = () => {
+      // Silence the output even if the browser freezes React before cleanup.
+      volumeNode.current?.disconnect();
+      seek(at.current);
+      toggle(false);
+    };
+    const visibilityChanged = () => {
+      if (document.hidden) pause();
+    };
+    window.addEventListener("blur", pause);
+    window.addEventListener("pagehide", pause);
+    document.addEventListener("visibilitychange", visibilityChanged);
+    if (document.hidden || !document.hasFocus()) pause();
+    return () => {
+      window.removeEventListener("blur", pause);
+      window.removeEventListener("pagehide", pause);
+      document.removeEventListener("visibilitychange", visibilityChanged);
+    };
+  }, []);
   const [musicError, setMusicError] = useState("");
   useEffect(() => {
     const node = volumeNode.current;
@@ -420,7 +440,7 @@ function App() {
         to: dates.at(-1),
       });
       setRows(data);
-      toggle(true);
+      toggle(!document.hidden && document.hasFocus());
     };
     w.postMessage(Array.from(files));
   }
