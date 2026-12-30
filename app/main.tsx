@@ -5,6 +5,7 @@ import { pruneTiles } from "./tileStore";
 import { tracks, loadMusic, rate as sampleRate, offset, level } from "./music";
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
+import { flushSync } from "react-dom";
 import "@fontsource-variable/montserrat";
 import { demo } from "./bangladesh";
 import { story, clamp } from "./story";
@@ -146,7 +147,10 @@ function App() {
     [loaded, load] = useState(0),
     [report, setReport] = useState(null),
     [pct, render] = useState(-1),
-    [play, toggle] = useState(true),
+    [wantsPlayback, toggle] = useState(true),
+    [foreground, setForeground] = useState(
+      () => !document.hidden && document.hasFocus(),
+    ),
     [pos, seek] = useState(0),
     [speed, rate] = useState(1),
     [customView, move] = useState(origin),
@@ -156,6 +160,7 @@ function App() {
     abort = useRef<AbortController>(null),
     drag = useRef(null),
     at = useRef(0);
+  const play = wantsPlayback && foreground;
   const view = o.camera === "Custom" ? customView : origin;
   const canDrag = !!rows && o.camera === "Custom" && pct < 0;
   const years = useMemo(
@@ -186,21 +191,30 @@ function App() {
   const volumeNode = useRef<GainNode>(null);
   useEffect(() => {
     const pause = () => {
-      // Silence the output even if the browser freezes React before cleanup.
-      volumeNode.current?.disconnect();
-      seek(at.current);
-      toggle(false);
+      // Stop the frame and audio effects before the browser freezes the page.
+      flushSync(() => {
+        seek(at.current);
+        setForeground(false);
+      });
+    };
+    const resume = () => {
+      if (!document.hidden && document.hasFocus()) setForeground(true);
     };
     const visibilityChanged = () => {
       if (document.hidden) pause();
+      else resume();
     };
     window.addEventListener("blur", pause);
     window.addEventListener("pagehide", pause);
+    window.addEventListener("focus", resume);
+    window.addEventListener("pageshow", resume);
     document.addEventListener("visibilitychange", visibilityChanged);
-    if (document.hidden || !document.hasFocus()) pause();
+    setForeground(!document.hidden && document.hasFocus());
     return () => {
       window.removeEventListener("blur", pause);
       window.removeEventListener("pagehide", pause);
+      window.removeEventListener("focus", resume);
+      window.removeEventListener("pageshow", resume);
       document.removeEventListener("visibilitychange", visibilityChanged);
     };
   }, []);
