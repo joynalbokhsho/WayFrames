@@ -277,7 +277,11 @@ function trackingView(s, mode, aspect, t) {
       let span = 0;
       for (let j = 0; j <= Math.min(i, 4 * hz); j++) {
         const q = history[i - j];
-        const weight = 1 - ease(clamp((j / hz - 1.6) / 2.4));
+        // A few film seconds can contain months of local journeys. Retire
+        // distant stops on the travel calendar as well as the playback clock.
+        const days = point.p.calendarDay - q.p.calendarDay;
+        const age = Math.max((j / hz - 1.6) / 2.4, (days - 1) / 4);
+        const weight = 1 - ease(clamp(age));
         span = Math.max(
           span,
           weight * Math.hypot(point.x - q.x, (point.y - q.y) * aspect),
@@ -286,7 +290,7 @@ function trackingView(s, mode, aspect, t) {
       const desired = Math.log(Math.hypot(opening, span * 1.55));
       // Damped response in log space bounds the zoom ratio per tick.
       velocity +=
-        0.2 * (clamp((desired - logWidth) * 0.075, -0.033, 0.045) - velocity);
+        0.2 * (clamp((desired - logWidth) * 0.075, -0.058, 0.045) - velocity);
       logWidth += velocity;
       cx += (point.x - cx) * 0.12;
       cy += (point.y - cy) * 0.12;
