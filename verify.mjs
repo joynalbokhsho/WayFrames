@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   story,
   demo,
-  monthlyDistance,
+  counterDistance,
   trailStart,
   inTrail,
 } from "./app/story.ts";
@@ -28,6 +28,7 @@ const dates = [
   "2026-01-01",
   "2026-01-02",
   "2026-02-01",
+  "2026-02-02",
 ];
 const months = story(
   dates.flatMap((date, i) =>
@@ -40,22 +41,32 @@ const months = story(
   ),
 );
 const unit = months.pts[1].km;
-for (const [i, expected] of [1, 2, 1, 2, 1].entries()) {
+for (const [i, expected] of [1, 2, 1, 2, 1, 2].entries()) {
   const p = months.pts[2 * i + 1];
-  assert.ok(Math.abs(monthlyDistance(p, p.km) - expected * unit) < 1e-8);
+  assert.ok(Math.abs(counterDistance(p, p.km) - expected * unit) < 1e-8);
   assert.ok(
-    Math.abs(monthlyDistance(p, p.km - unit) - (expected - 1) * unit) < 1e-8,
+    Math.abs(counterDistance(p, p.km - unit) - (expected - 1) * unit) < 1e-8,
   );
 }
-assert.equal(months.active, 5);
+assert.equal(months.active, 6);
+for (const [i, weekly] of [1, 2, 3, 4, 1, 1].entries()) {
+  const p = months.pts[2 * i + 1];
+  assert.ok(Math.abs(counterDistance(p, p.km, "Daily") - unit) < 1e-8);
+  assert.ok(
+    Math.abs(
+      counterDistance(p, p.km - unit / 2, "Weekly") - (weekly - 0.5) * unit,
+    ) < 1e-8,
+  );
+  assert.equal(counterDistance(p, p.km), counterDistance(p, p.km, "Monthly"));
+}
 for (const [index, point] of journey.pts.entries()) {
   const previous = journey.pts[index - 1] ?? point;
   const start =
     previous.date.slice(0, 7) === point.date.slice(0, 7) ? previous.monthKm : 0;
-  assert.ok(Math.abs(monthlyDistance(point, previous.km) - start) < 1e-8);
-  const halfway = monthlyDistance(point, (previous.km + point.km) / 2);
+  assert.ok(Math.abs(counterDistance(point, previous.km) - start) < 1e-8);
+  const halfway = counterDistance(point, (previous.km + point.km) / 2);
   assert.ok(Math.abs(halfway - (start + point.monthKm) / 2) < 1e-8);
-  assert.equal(monthlyDistance(point, point.km), point.monthKm);
+  assert.equal(counterDistance(point, point.km), point.monthKm);
 }
 assert.ok(story(demo()).km > 0);
 assert.throws(() => story([]));

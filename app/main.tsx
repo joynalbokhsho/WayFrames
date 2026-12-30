@@ -27,6 +27,7 @@ const sample = demo(),
     weight: 1,
     glow: 1,
     history: "All routes",
+    counter: "Monthly",
     labels: true,
     dates: true,
     distance: true,
@@ -533,6 +534,11 @@ function App() {
                       "Current day",
                       "Last 7 days",
                       "Last 30 days",
+                    ])}
+                    {select("counter", "Bottom counter", [
+                      "Daily",
+                      "Weekly",
+                      "Monthly",
                     ])}
                     {check("labels", "Place names")}
                     {check("distance", "Distance")}
