@@ -1,3 +1,4 @@
+import { TravelStats } from "./TravelStats";
 import React, { useMemo, useRef, useState, useEffect } from "react";
 import { analyze, yearly, dayLabel, cityKey } from "./insights";
 import "./insights.css";
@@ -486,139 +487,156 @@ export const Insights = React.memo(function Insights({
     ],
   ];
   return (
-    <section className="insights" aria-label="Personal travel insights">
-      <Atlas {...{ s, map, info, jump, disabled }} />
-      <Activity {...{ s, dist, jump, disabled }} />
-      <div className="ins-grid">
+    <>
+      <section
+        className="report-downloads"
+        aria-label="Travel report downloads"
+      >
         <div className="ins-panel">
-          <h3>How you travelled</h3>
-          {info.modes.map(([mode, km]) => (
-            <div className="ins-mode" key={mode}>
-              <div className="travel-heading">
-                <span>{mode}</span>
-                <span>
-                  {dist(km)} · {Math.round((km / s.km) * 100)}%
-                </span>
-              </div>
-              <i style={{ width: (100 * km) / s.km + "%" }} />
-            </div>
-          ))}
+          <h3>Save your travel report</h3>
           <small>
-            Based on Timeline activity labels. Unmatched segments stay
-            unclassified.
+            Download your travel map for Stories (1080 × 1920) or landscape
+            screens (1920 × 1080). Review your routes and report details before
+            sharing.
           </small>
-        </div>
-        <div className="ins-panel">
-          <div className="eyebrow">TRAVEL PROFILE</div>
-          <h3 className="ins-title">{info.badges[0][1]}</h3>
-          {info.badges.map(([, name, reason]) => (
-            <div className="ins-badge" key={String(name)}>
-              ✦ {name}
-              <small>{reason}</small>
-            </div>
-          ))}
-        </div>
-      </div>
-      <dl>
-        {facts.map(([k, v]) => (
-          <div key={k}>
-            <dt>{k}</dt>
-            <dd>{v}</dd>
-          </div>
-        ))}
-      </dl>
-      <small>
-        Time counts intervals matched to travel labels and may miss unclassified
-        movement. A route ends at a recording gap or speed cutoff. Your frequent
-        area is the grid cell seen on the most days. Overnight estimates require
-        nearby records on consecutive dates at least four hours apart. New
-        places are first seen in this period across your imported history.
-      </small>
-      <div className="ins-panel">
-        <h3>{years.length > 1 ? "Year by year" : "Period summary"}</h3>
-        <small>
-          {dayLabel(rows[0].date)} – {dayLabel(rows.at(-1).date)}
-        </small>
-        <div className="ins-table">
-          <table>
-            <thead>
-              <tr>
-                {[
-                  "Year",
-                  "Distance",
-                  "Change",
-                  "Active days",
-                  "Cities & towns",
-                ].map((h) => (
-                  <th key={h}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {years.map((y, i) => {
-                const prev = years[i - 1];
-                return (
-                  <tr key={y.year}>
-                    <td>{y.year}</td>
-                    <td>{dist(y.km)}</td>
-                    <td>
-                      {prev && +prev.year + 1 === +y.year
-                        ? ((y.km / prev.km - 1) * 100).toLocaleString("en-US", {
-                            signDisplay: "always",
-                            maximumFractionDigits: 1,
-                          }) + "%"
-                        : "—"}
-                    </td>
-                    <td>{y.active}</td>
-                    <td>{y.cities}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div className="ins-panel">
-        <h3>Save your travel report</h3>
-        <small>
-          Download your travel map for Stories (1080 × 1920) or landscape
-          screens (1920 × 1080). Review your routes and report details before
-          sharing.
-        </small>
-        <div className="ins-tools">
-          <button
-            disabled={!map}
-            aria-haspopup="dialog"
-            onClick={() => {
-              setStatus("");
-              setPreview(true);
-            }}
-          >
-            Travel map
-          </button>
-          {preview && (
-            <MapDialog prepare={prepare} close={() => setPreview(false)} />
-          )}
-          {["Story", "Square", "Recap", "PDF", "CSV"].map((kind) => (
+          <div className="ins-tools">
             <button
-              key={kind}
-              onClick={async () => {
-                setStatus("Preparing " + kind + "…");
-                try {
-                  await prepare(kind);
-                  setStatus(kind + " ready.");
-                } catch {
-                  setStatus("Could not create the report. Please try again.");
-                }
+              disabled={!map}
+              aria-haspopup="dialog"
+              onClick={() => {
+                setStatus("");
+                setPreview(true);
               }}
             >
-              {kind}
-              {kind !== "PDF" && kind !== "CSV" ? " PNG" : ""} ↓
+              Travel map
             </button>
-          ))}
+            {preview && (
+              <MapDialog prepare={prepare} close={() => setPreview(false)} />
+            )}
+            {["Story", "Square", "Recap", "PDF", "CSV"].map((kind) => (
+              <button
+                key={kind}
+                onClick={async () => {
+                  setStatus("Preparing " + kind + "…");
+                  try {
+                    await prepare(kind);
+                    setStatus(kind + " ready.");
+                  } catch {
+                    setStatus("Could not create the report. Please try again.");
+                  }
+                }}
+              >
+                {kind}
+                {kind !== "PDF" && kind !== "CSV" ? " PNG" : ""} ↓
+              </button>
+            ))}
+          </div>
+          {status}
         </div>
-        {status}
-      </div>
-    </section>
+      </section>
+      <TravelStats
+        journey={s}
+        miles={miles}
+        disabled={disabled}
+        onJump={jump}
+      />
+      <section className="insights" aria-label="Personal travel insights">
+        <Atlas {...{ s, map, info, jump, disabled }} />
+        <Activity {...{ s, dist, jump, disabled }} />
+        <div className="ins-grid">
+          <div className="ins-panel">
+            <h3>How you travelled</h3>
+            {info.modes.map(([mode, km]) => (
+              <div className="ins-mode" key={mode}>
+                <div className="travel-heading">
+                  <span>{mode}</span>
+                  <span>
+                    {dist(km)} · {Math.round((km / s.km) * 100)}%
+                  </span>
+                </div>
+                <i style={{ width: (100 * km) / s.km + "%" }} />
+              </div>
+            ))}
+            <small>
+              Based on Timeline activity labels. Unmatched segments stay
+              unclassified.
+            </small>
+          </div>
+          <div className="ins-panel">
+            <div className="eyebrow">TRAVEL PROFILE</div>
+            <h3 className="ins-title">{info.badges[0][1]}</h3>
+            {info.badges.map(([, name, reason]) => (
+              <div className="ins-badge" key={String(name)}>
+                ✦ {name}
+                <small>{reason}</small>
+              </div>
+            ))}
+          </div>
+        </div>
+        <dl>
+          {facts.map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <small>
+          Time counts intervals matched to travel labels and may miss
+          unclassified movement. A route ends at a recording gap or speed
+          cutoff. Your frequent area is the grid cell seen on the most days.
+          Overnight estimates require nearby records on consecutive dates at
+          least four hours apart. New places are first seen in this period
+          across your imported history.
+        </small>
+        <div className="ins-panel">
+          <h3>{years.length > 1 ? "Year by year" : "Period summary"}</h3>
+          <small>
+            {dayLabel(rows[0].date)} – {dayLabel(rows.at(-1).date)}
+          </small>
+          <div className="ins-table">
+            <table>
+              <thead>
+                <tr>
+                  {[
+                    "Year",
+                    "Distance",
+                    "Change",
+                    "Active days",
+                    "Cities & towns",
+                  ].map((h) => (
+                    <th key={h}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {years.map((y, i) => {
+                  const prev = years[i - 1];
+                  return (
+                    <tr key={y.year}>
+                      <td>{y.year}</td>
+                      <td>{dist(y.km)}</td>
+                      <td>
+                        {prev && +prev.year + 1 === +y.year
+                          ? ((y.km / prev.km - 1) * 100).toLocaleString(
+                              "en-US",
+                              {
+                                signDisplay: "always",
+                                maximumFractionDigits: 1,
+                              },
+                            ) + "%"
+                          : "—"}
+                      </td>
+                      <td>{y.active}</td>
+                      <td>{y.cities}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </>
   );
 });

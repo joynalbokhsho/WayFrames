@@ -1,26 +1,30 @@
-.insights {
+.insights,
+.report-downloads {
   width: min(90%, 1080px);
   margin: -30px auto 58px;
   color: #d9e8df;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
-.insights small {
+.report-downloads {
+  margin: 0 auto 32px;
+}
+:is(.insights, .report-downloads) small {
   font-size: 12px;
   line-height: 1.6;
 }
-.insights h3 {
+:is(.insights, .report-downloads) h3 {
   margin: 0 0 10px;
   color: var(--ink);
   font-size: 21px;
   letter-spacing: -0.04em;
 }
-.insights button {
+:is(.insights, .report-downloads) button {
   font-size: 13px;
   padding: 8px 14px;
 }
-.insights button:hover,
-.insights button[aria-pressed="true"] {
+:is(.insights, .report-downloads) button:hover,
+:is(.insights, .report-downloads) button[aria-pressed="true"] {
   border: 1px solid transparent;
 }
 .insights select {
@@ -193,7 +197,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
   }
-  .insights button {
+  :is(.insights, .report-downloads) button {
     font-size: 12px;
   }
   .ins-days {

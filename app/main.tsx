@@ -1,5 +1,4 @@
 import { Insights } from "./TravelInsights";
-import { TravelStats } from "./TravelStats";
 import { PublicStats, recordRender } from "./PublicStats";
 import { TimelineGuide } from "./TimelineGuide";
 import { pruneTiles } from "./tileStore";
@@ -1014,15 +1013,6 @@ function App() {
           )}
         </section>
       </main>
-      {rows && s && (
-        <TravelStats
-          key={`stats-${o.year}-${o.from}-${o.to}`}
-          journey={s}
-          miles={o.miles}
-          disabled={pct >= 0}
-          onJump={showTravelDay}
-        />
-      )}
       {rows && s && (
         <Insights
           key={`insights-${o.year}-${o.from}-${o.to}`}
