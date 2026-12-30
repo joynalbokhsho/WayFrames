@@ -1,3 +1,4 @@
+import { PublicStats, recordRender } from "./PublicStats";
 import { TimelineGuide } from "./TimelineGuide";
 import { pruneTiles } from "./tileStore";
 import { soundtrack, level } from "./music";
@@ -363,6 +364,7 @@ function App() {
         },
         abort.current.signal,
       );
+      void recordRender().catch(() => {});
       msg(ext.toUpperCase() + " ready. Check your saved files.");
     } catch (e) {
       msg(e.message);
@@ -868,6 +870,7 @@ function App() {
           )}
         </section>
       </main>
+      <PublicStats />
       <article id="guide">
         <h2>How to export your Timeline</h2>
         <p>Use the phone where you record your travels.</p>
@@ -888,9 +891,12 @@ function App() {
           We read your file and render video in this tab. No account or file
           upload is required. EOX and OpenFreeMap receive requests for the map
           areas shown, which can reveal approximate locations. Your export may
-          contain sensitive routes. Export tiles are cached locally by default.
-          Their keys reveal map areas. Tiles expire after seven days and are
-          cleaned up after cached exports. Clear them in Map and video settings.
+          contain sensitive routes. When public statistics are enabled, a random
+          browser ID estimates unique visitors. Completed renders send a
+          separate random ID. Neither event includes travel data. Export tiles
+          are cached locally by default. Their keys reveal map areas. Tiles
+          expire after seven days and are cleaned up after cached exports. Clear
+          them in Map and video settings.
         </p>
         <details>
           <summary>Which files work?</summary>Choose a phone Timeline JSON,
