@@ -402,8 +402,8 @@ function App() {
               <div className="eyebrow">
                 GOOGLE TIMELINE &nbsp; / &nbsp; FILM STUDIO
               </div>
-              <h1>
-                Every mile,
+              <h1 className="hero-title">
+                <span>Every mile,</span>
                 <br />
                 <em>in motion.</em>
               </h1>
