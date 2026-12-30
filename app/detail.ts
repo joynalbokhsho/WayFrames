@@ -106,16 +106,40 @@ export function detail(signal: AbortSignal, persist = false) {
     ready.forEach((i) => i.close());
     ready.clear();
   });
-  function visible({ scale, X, Y, W, H }) {
-    const z = clamp(Math.ceil(Math.log2(scale / 256) - 0.22), 1, 14),
-      n = 2 ** z;
+  function visible({ scale, X, Y, W, H, lens }) {
+    if (lens) {
+      const tiles = new Map();
+      // Bound the far horizon working set on tall, rotated views.
+      let divisor = 1;
+      do {
+        tiles.clear();
+        for (const band of lens.bands) {
+          for (const tile of region({ ...band, scale: band.scale / divisor }))
+            tiles.set(tile.n + ":" + tile.x + ":" + tile.y, tile);
+        }
+        divisor *= 2;
+      } while (tiles.size > 320 && divisor <= 16384);
+      return Array.from(tiles.values()).sort((a, b) => a.n - b.n);
+    }
     const left = -X(0) / scale,
       top = -Y(0) / scale;
+    return region({
+      left,
+      top,
+      right: left + W / scale,
+      bottom: top + H / scale,
+      scale,
+    });
+  }
+  function region({ scale, left, right, top, bottom }) {
+    const z = clamp(Math.ceil(Math.log2(scale / 256) - 0.22), 1, 14),
+      n = 2 ** z;
+
     const list = [];
-    for (let x = Math.floor(left * n); x < (left + W / scale) * n; x++)
+    for (let x = Math.floor(left * n); x < right * n; x++)
       for (
         let y = Math.max(0, Math.floor(top * n));
-        y < Math.min(n, (top + H / scale) * n);
+        y < Math.min(n, bottom * n);
         y++
       )
         list.push({

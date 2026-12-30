@@ -1,3 +1,4 @@
+import { perspective, paintGround } from "./perspective";
 import { historyLayer } from "./preview";
 import { clamp, counterDistance, trailStart, inTrail } from "./story";
 
@@ -49,7 +50,8 @@ function glow(color) {
         ? new OffscreenCanvas(128, 128)
         : document.createElement("canvas");
     c.width = c.height = 128;
-    const g = c.getContext("2d"),
+    const g = c.getContext("2d") as
+        CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
       r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
     r.addColorStop(0, "white");
     r.addColorStop(0.1, color);
@@ -168,10 +170,12 @@ function fadingTrails(g: CanvasRenderingContext2D, s, o, time, frame, palette) {
     for (const i of event.indices) {
       const r = pts[i],
         q = pts[i - 1];
-      const x = X(r.x),
-        y = Y(r.y),
-        a = X(q.x),
-        b = Y(q.y);
+      const to = frame.lens?.project(r.x, r.y),
+        from = frame.lens?.project(q.x, q.y),
+        x = to?.u ?? X(r.x),
+        y = to?.v ?? Y(r.y),
+        a = from?.u ?? X(q.x),
+        b = from?.v ?? Y(q.y);
       if (
         Math.max(a, x) < -32 * U ||
         Math.min(a, x) > W + 32 * U ||
@@ -247,37 +251,62 @@ function pointAt(pts, target) {
   return { lo, p, x, y };
 }
 
-type ViewSample = { x: number; y: number; width: number };
+type ViewSample = {
+  tilt: number;
+  angle: number;
+  x: number;
+  y: number;
+  width: number;
+};
 const tracks = new WeakMap<object, Map<string, ViewSample[]>>();
 // Build a deterministic camera track on a fixed clock, independent of render
 // FPS and seek order. Every sample sees only the path drawn up to that tick.
-function trackingView(s, mode, aspect, t) {
+function trackingView(s, mode, aspect, t, o) {
   let cache = tracks.get(s);
   if (!cache) {
     cache = new Map();
     tracks.set(s, cache);
   }
-  const key = mode + ":" + aspect;
+  const key = [mode, aspect, o.perspective, o.direction].join(":");
   let track = cache.get(key);
   const hz = 40;
   if (!track) {
     track = [];
     const history = [];
+    const adaptive = o.perspective === "Auto" || o.perspective === "Cinematic";
+    // A single road trip can occupy the entire film. Allow a longer
+    // playback window on short timelines to observe the same displacement.
+    const lookback = Math.ceil(hz * clamp((34.9 * 130) / s.km, 1, 35));
+    let legStart = 0,
+      previousIndex = 0;
     const opening = 1080 / (256 * 2 ** 14);
     let logWidth = Math.log(opening),
       velocity = 0;
+    let tilt = 0,
+      angle = 0,
+      turn = 0;
     let cx = s.pts[0].x,
       cy = s.pts[0].y;
     for (let i = 0; i <= 40 * hz; i++) {
       const target = travelProgress(i / hz, mode) * s.km;
       const point = pointAt(s.pts, target);
-      history.push(point);
+      for (let j = previousIndex + 1; j <= point.lo; j++)
+        if (s.pts[j].cut) legStart = i;
+      previousIndex = point.lo;
+      history.push({ ...point, target });
       // Fade older positions out of the framing calculation instead of
       // dropping a distant extremum from the viewport in a single frame.
       let span = 0;
       for (let j = 0; j <= Math.min(i, 4 * hz); j++) {
         const q = history[i - j];
-        const weight = 1 - ease(clamp((j / hz - 1.6) / 2.4));
+        // A compressed year can put several weeks inside the playback window.
+        // Leave Classic unchanged, but let local stays settle into a close-up.
+        const days = point.p.calendarDay - q.p.calendarDay;
+        const age = Math.max(
+          (j / hz - 1.6) / 2.4,
+          adaptive ? (days - 1) / 4 : 0,
+        );
+        const weight = 1 - ease(clamp(age));
         span = Math.max(
           span,
           weight * Math.hypot(point.x - q.x, (point.y - q.y) * aspect),
@@ -286,11 +315,66 @@ function trackingView(s, mode, aspect, t) {
       const desired = Math.log(Math.hypot(opening, span * 1.55));
       // Damped response in log space bounds the zoom ratio per tick.
       velocity +=
-        0.2 * (clamp((desired - logWidth) * 0.075, -0.033, 0.045) - velocity);
+        0.2 *
+        (clamp(
+          (desired - logWidth) * 0.075,
+          adaptive ? -0.058 : -0.033,
+          0.045,
+        ) -
+          velocity);
       logWidth += velocity;
       cx += (point.x - cx) * 0.12;
       cy += (point.y - cy) * 0.12;
-      track.push({ x: cx, y: cy, width: Math.exp(logWidth) });
+      // Detect sustained displacement over a recent continuous leg, ignoring
+      // travel gaps and old destinations. Only completed movement drives tilt.
+      let back = point;
+      for (let j = i - 1; j >= Math.max(legStart, i - lookback); j--) {
+        const q = history[j];
+        if (
+          point.p.calendarDay - q.p.calendarDay > 1 ||
+          target - q.target > 130 ||
+          point.p.cut
+        )
+          break;
+        back = q;
+      }
+      const east = point.x - back.x,
+        south = point.y - back.y;
+      const km =
+        Math.hypot(east, south) *
+        40075 *
+        Math.cos((point.p.lat * Math.PI) / 180);
+      const cinematic = o.perspective === "Cinematic";
+      const demand = ease(
+        clamp((km - (cinematic ? 2 : 18)) / (cinematic ? 16 : 38)),
+      );
+      tilt += clamp((demand - tilt) * 0.085, -0.022, 0.035);
+      const heading =
+        Math.atan2(east, south) +
+        (o.direction === "Follow travel" ? Math.PI : 0);
+      // Rotate independently of pitch. Unwind gently, even when movement stops abruptly.
+      const delta =
+        demand > 0.05 && o.direction !== "North up"
+          ? heading - angle
+          : tilt < 0.45
+            ? -angle
+            : 0;
+      turn +=
+        0.15 *
+        (clamp(
+          Math.atan2(Math.sin(delta), Math.cos(delta)) * 0.07,
+          -0.036,
+          0.036,
+        ) -
+          turn);
+      if (i / hz <= 35.75) angle += turn;
+      track.push({
+        tilt: ease(clamp((tilt - 0.045) / 0.955)),
+        angle,
+        x: cx,
+        y: cy,
+        width: Math.exp(logWidth),
+      });
     }
     cache.set(key, track);
   }
@@ -301,6 +385,8 @@ function trackingView(s, mode, aspect, t) {
     b = track[i],
     f = tick - i;
   return {
+    tilt: mix(a.tilt, b.tilt, f),
+    angle: mix(a.angle, b.angle, f),
     x: mix(a.x, b.x, f),
     y: mix(a.y, b.y, f),
     width: mix(a.width, b.width, f),
@@ -321,7 +407,7 @@ export function camera(canvas, s, o, time, view = { x: 0, y: 0, z: 1 }) {
   const fullWidth = Math.max(full.w * 1.38, ((full.h * W) / H) * 1.59, 0.00055);
   const follow = overview
     ? { ...full, width: fullWidth }
-    : trackingView(s, o.pace, W / H, t);
+    : trackingView(s, o.pace, W / H, t, o);
   const width =
     Math.exp(mix(Math.log(follow.width), Math.log(fullWidth), wide)) / view.z;
   const scale = W / width;
@@ -349,7 +435,7 @@ export function camera(canvas, s, o, time, view = { x: 0, y: 0, z: 1 }) {
       ? (v - y) * scale + H * anchorY
       : (v - cy) * scale + H * (0.52 + view.y);
 
-  return {
+  const frame = {
     trailStart: trailStart(p.calendarDay, o.history),
     W,
     H,
@@ -367,6 +453,11 @@ export function camera(canvas, s, o, time, view = { x: 0, y: 0, z: 1 }) {
     Y,
     pts,
   };
+  const lens =
+    !overview && o.perspective && o.perspective !== "Classic"
+      ? perspective(frame, o, follow)
+      : null;
+  return { ...frame, lens };
 }
 // Cache bounds of contiguous route sections. Cull only complete sections,
 // keeping the original full-resolution vector strokes and their draw order.
@@ -411,16 +502,19 @@ export function draw(
   g.globalAlpha = 1;
   g.fillStyle = "#102821";
   g.fillRect(0, 0, W, H);
-  for (const tile of [
-    ...(map?.tiles || []),
-    ...(map?.detail?.tiles(frame) || []),
-  ]) {
-    const w = scale / tile.n,
-      v = Y(tile.y),
-      u = X(tile.x);
-    if (u < W && v < H && v + w > 0 && u + w > 0)
-      g.drawImage(tile.img, u, v, w + 0.5, w + 0.5);
-  }
+  const tiles = [...(map?.tiles || []), ...(map?.detail?.tiles(frame) || [])];
+  const lens = frame.lens;
+  if (lens) {
+    paintGround(g, frame, tiles);
+    preview = false;
+  } else
+    for (const tile of tiles) {
+      const w = scale / tile.n,
+        v = Y(tile.y),
+        u = X(tile.x);
+      if (u < W && v < H && v + w > 0 && u + w > 0)
+        g.drawImage(tile.img, u, v, w + 0.5, w + 0.5);
+    }
   g.fillStyle =
     o.style === "Dark"
       ? "#001423b8"
@@ -438,6 +532,13 @@ export function draw(
     shade.addColorStop(pos, "rgba(0,5,11," + alpha + ")");
   g.fillStyle = shade;
   g.fillRect(0, 0, W, H);
+  if (lens) {
+    const haze = g.createLinearGradient(0, 0, 0, H * 0.57);
+    haze.addColorStop(0, "rgba(178,212,223," + lens.amount * 0.25 + ")");
+    haze.addColorStop(1, "rgba(178,212,223,0)");
+    g.fillStyle = haze;
+    g.fillRect(0, 0, W, H);
+  }
   const single = routeColors[o.color];
   const palette = single ? [single] : colors;
 
@@ -445,7 +546,10 @@ export function draw(
   const nearestHistory = preview
     ? historyLayer(canvas, g, frame, o, palette, glow)
     : null;
-  const paths = Array.from({ length: palette.length * 2 }, () => new Path2D());
+  const paths = Array.from(
+    { length: palette.length * (lens ? 6 : 2) },
+    () => new Path2D(),
+  );
   // Bin segments by screen row, including the label fade radius.
   const row = (y) => Math.floor(y / (64 * U));
   const rows: number[][] = [];
@@ -459,7 +563,7 @@ export function draw(
     while (first > 1 && target - pts[first - 2].km < s.km * 0.003) first--;
   }
   if (!preview && !bounds.has(pts)) bounds.set(pts, routeBounds(pts));
-  const blocks = preview ? null : bounds.get(pts);
+  const blocks = preview || lens ? null : bounds.get(pts);
   for (let i = first; i <= lo; i++) {
     if (blocks && (i - 1) % blockSize === 0) {
       const b = blocks[(i - 1) / blockSize];
@@ -479,10 +583,14 @@ export function draw(
       q = pts[i - 1];
     if (r.cut || !inTrail(r.calendarDay, frame.trailStart, p.calendarDay))
       continue;
-    const u = X(i === lo ? x : r.x),
-      v = Y(i === lo ? y : r.y),
-      j = X(q.x),
-      l = Y(q.y);
+    const rx = i === lo ? x : r.x,
+      ry = i === lo ? y : r.y;
+    const to = lens?.project(rx, ry),
+      from = lens?.project(q.x, q.y);
+    const u = to?.u ?? X(rx),
+      v = to?.v ?? Y(ry),
+      j = from?.u ?? X(q.x),
+      l = from?.v ?? Y(q.y);
     if (
       Math.max(u, j) < 0 ||
       Math.min(u, j) > W ||
@@ -497,7 +605,8 @@ export function draw(
       continue;
     }
     const ci = r.day % palette.length,
-      path = paths[ci * 2 + Number(r.dash)];
+      depth = lens ? clamp(Math.floor(((v + l) * 1.5) / H), 0, 2) : 0,
+      path = paths[(depth * palette.length + ci) * 2 + Number(r.dash)];
     path.moveTo(j, l);
     path.lineTo(u, v);
     if (o.labels) {
@@ -521,14 +630,20 @@ export function draw(
   g.globalCompositeOperation = "source-over";
   g.lineCap = "round";
   for (let i = 0; i < paths.length; i++) {
-    g.strokeStyle = palette[i >> 1];
+    g.strokeStyle = palette[(i >> 1) % palette.length];
     g.setLineDash(i % 2 ? [3 * U, 4 * U] : []);
     for (const [w, alpha] of [
       [7, 0.065 * o.glow],
       [3, 0.19 * o.glow],
       [0.92, 0.79],
     ]) {
-      g.lineWidth = w * U * o.weight;
+      g.lineWidth =
+        w *
+        U *
+        o.weight *
+        (lens
+          ? 1 + 0.24 * lens.amount * (Math.floor(i / (palette.length * 2)) - 1)
+          : 1);
       g.globalAlpha = alpha;
       g.stroke(paths[i]);
     }
@@ -547,8 +662,8 @@ export function draw(
   for (const radius of [24 + 3 * Math.sin(t * 4), 13, 5])
     g.drawImage(
       glow(color),
-      X(x) - radius * U,
-      Y(y) - radius * U,
+      (lens?.ax ?? X(x)) - radius * U,
+      (lens?.ay ?? Y(y)) - radius * U,
       2 * radius * U,
       2 * radius * U,
     );
@@ -579,8 +694,16 @@ export function draw(
     const boxes = [];
     const opening = map?.startName && t < 2.4;
     if (opening) {
-      const u = clamp(X(pts[0].x), W * 0.24, W * 0.76),
-        v = clamp(Y(pts[0].y) - 28 * U, H * 0.34, H * 0.76);
+      const u = clamp(
+          lens?.project(pts[0].x, pts[0].y).u ?? X(pts[0].x),
+          W * 0.24,
+          W * 0.76,
+        ),
+        v = clamp(
+          (lens?.project(pts[0].x, pts[0].y).v ?? Y(pts[0].y)) - 28 * U,
+          H * 0.34,
+          H * 0.76,
+        );
       if (v > H * 0.31 && v < H * 0.8) {
         boxes.push({ u, v });
         text(
@@ -598,8 +721,9 @@ export function draw(
     for (const label of map?.labels || []) {
       if (opening && label.name === map.startName) continue;
       if (label.rank >= 20 && boxes.length >= 4) break;
-      const u = X(label.x),
-        v = Y(label.y);
+      const pos = lens?.project(label.x, label.y),
+        u = pos?.u ?? X(label.x),
+        v = pos?.v ?? Y(label.y);
       if (
         u < 28 * U ||
         u > W - 24 * U ||
