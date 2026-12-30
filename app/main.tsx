@@ -4,13 +4,13 @@ import { soundtrack, level } from "./music";
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/montserrat";
-import { demo, story, clamp } from "./story";
+import { demo, story, clamp, project } from "./story";
 import { maps } from "./maps";
 import { camera, draw, positionForDate } from "./render";
 import { dimensions } from "./dimensions";
 import "./style.css";
 
-const sample = demo(),
+const sample = story(demo()),
   initial = {
     year: "2026",
     title: "My Travel Timeline 2026",
@@ -41,6 +41,17 @@ const sample = demo(),
     from: "",
     to: "",
   };
+// Fit the entire country even when the demo route skips the outer districts.
+const nw = project(26.7, 88),
+  se = project(20.5, 92.75);
+sample.full = {
+  x: (nw.x + se.x) / 2,
+  y: (nw.y + se.y) / 2,
+  w: se.x - nw.x,
+  h: se.y - nw.y,
+};
+for (const point of sample.pts)
+  point.day = point.calendarDay - sample.pts[0].calendarDay;
 const origin = { x: 0, y: 0, z: 1 };
 
 function ExportPanel({ report, pct, options, cancel }) {
@@ -156,16 +167,15 @@ function App() {
   );
   const s = useMemo(() => {
     try {
+      if (!rows) return sample;
       return story(
-        !rows
-          ? sample
-          : rows.filter(
-              (p) =>
-                o.year === "All time" ||
-                (o.year === "Custom"
-                  ? p.date >= o.from && p.date <= o.to
-                  : p.date.startsWith(o.year)),
-            ),
+        rows.filter(
+          (p) =>
+            o.year === "All time" ||
+            (o.year === "Custom"
+              ? p.date >= o.from && p.date <= o.to
+              : p.date.startsWith(o.year)),
+        ),
       );
     } catch {
       return null;
@@ -204,7 +214,7 @@ function App() {
     const c = new AbortController();
     tiles(null);
     load(0);
-    jump(rows ? 0 : 0.12);
+    jump(rows ? 0 : 0.23);
     move(origin);
     if (s)
       maps(s.full, load, c.signal, s.pts[0]).then((m) => {
@@ -224,11 +234,21 @@ function App() {
       reportAt = -Infinity;
     const duration = rows ? Math.max(5, o.duration) : 23;
     const interval = 1000 / 30;
-    const paint = () => draw(surface, s, map, o, at.current, view, true);
+    const previewOptions = rows
+      ? o
+      : {
+          ...o,
+          camera: "Overview",
+          pace: "Even",
+          title: "Bangladesh",
+          duration: 23,
+        };
+    const paint = () =>
+      draw(surface, s, map, previewOptions, at.current, view, true);
     if (!play || !map || pct >= 0) {
       paint();
       if (map && pct < 0) {
-        const frame = camera(surface, s, o, at.current, view);
+        const frame = camera(surface, s, previewOptions, at.current, view);
         if (!map.detail.complete(frame))
           map.detail
             .load([frame])
@@ -266,7 +286,7 @@ function App() {
           const dt = i === 0 ? 0 : i === 1 ? 0.15 : (i - 1) / 3;
           const time = at.current + (dt * speed) / duration;
           if (time > 1) break;
-          frames.push(camera(surface, s, o, time, view));
+          frames.push(camera(surface, s, previewOptions, time, view));
         }
         map.detail.preload(frames);
       }
@@ -862,7 +882,7 @@ function App() {
                   </label>
                 </div>
               ) : (
-                <small>LISBON / DEMO FILM</small>
+                <small>BANGLADESH / DEMO FILM</small>
               )}
             </>
           )}
