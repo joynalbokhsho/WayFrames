@@ -41,6 +41,92 @@ const sample = demo(),
     to: "",
   };
 const origin = { x: 0, y: 0, z: 1 };
+
+function ExportPanel({ report, pct, options, cancel }) {
+  const percent = Math.round(pct * 100);
+  const eta = report?.eta;
+  const remaining =
+    eta == null
+      ? "Estimating time…"
+      : eta >= 60
+        ? "About " + Math.floor(eta / 60) + "m " + (eta % 60) + "s left"
+        : "About " + Math.max(1, eta) + "s left";
+  return (
+    <div className="export-panel">
+      <div className="export-heading">
+        <svg
+          className="export-orbit"
+          width="42"
+          height="42"
+          viewBox="0 0 44 44"
+          fill="none"
+          stroke="currentColor"
+          aria-hidden="true"
+        >
+          <circle cx="22" cy="22" r="20" opacity=".2" />
+          <g>
+            <path d="M2 22a20 20 0 0 1 20-20" strokeWidth="2" />
+            <circle cx="22" cy="2" r="2" fill="currentColor" />
+          </g>
+          <path
+            d="M15 29l5-15 10 10-15 5Z"
+            transform="rotate(30 22 22)"
+            fill="currentColor"
+          />
+        </svg>
+        <div>
+          <strong role="status">{report?.stage || "Starting export"}</strong>
+          <span>{pct >= 0.99 ? "Finishing your file…" : remaining}</span>
+        </div>
+        <b>{percent}%</b>
+      </div>
+      <div
+        className="export-track"
+        role="progressbar"
+        aria-label="Video export"
+        aria-valuenow={percent}
+      >
+        <div style={{ width: pct * 100 + "%" }} />
+      </div>
+      <div className="export-metrics">
+        <div>
+          Map tiles
+          <strong>
+            {report?.tiles ?? 0} <span>/ {report?.required ?? "–"}</span>
+          </strong>
+        </div>
+        <div>
+          Cached<strong>{report?.hits ?? 0}</strong>
+        </div>
+        <div>
+          Frames
+          <strong>
+            {(report?.required != null ? report.done : 0).toLocaleString(
+              "en-US",
+            )}{" "}
+            <span>
+              /{" "}
+              {Math.round(options.duration * options.fps).toLocaleString(
+                "en-US",
+              )}
+            </span>
+          </strong>
+        </div>
+      </div>
+      <div className="export-footer">
+        <div>
+          {options.res}p · {options.fps} fps
+          <span>
+            {report?.hardware
+              ? "Hardware encoding requested"
+              : "Automatic encoding"}
+          </span>
+        </div>
+        <button onClick={cancel}>Cancel export</button>
+      </div>
+    </div>
+  );
+}
 function App() {
   const [rows, setRows] = useState<any[]>(null),
     [o, set] = useState(initial),
@@ -271,7 +357,7 @@ function App() {
         map,
         o,
         (p) => {
-          setReport(p);
+          setReport((prev) => (p.percent >= 0.99 ? { ...prev, ...p } : p));
           render(p.percent);
         },
         abort.current.signal,
@@ -603,54 +689,35 @@ function App() {
                     </button>
                   </div>
                 </details>
-                <button
-                  className="primary"
-                  disabled={!map?.tiles.length || !s || o.duration < 5}
-                  onClick={download}
-                >
-                  {pct >= 0
-                    ? (report?.stage || "Starting") +
-                      " " +
-                      Math.round(pct * 100) +
-                      "%"
-                    : "Download video ↓"}
-                </button>
-                <small>
-                  MP4 falls back to WebM if needed. Review private places before
-                  sharing. Export uses your selected camera mode.
-                </small>
-              </fieldset>
-              {pct >= 0 && (
-                <button onClick={() => abort.current.abort()}>
-                  Cancel export
-                </button>
-              )}
-            </>
-          )}
-          <div role="status">
-            {pct >= 0 ? (
-              <>
-                <progress style={{ width: "100%" }} value={pct} max={1} />
-                {report?.stage || "Starting export"}
-                {report?.required != null && (
+
+                {pct < 0 && (
                   <>
-                    <br />
-                    Tiles {report.tiles}/{report.required} · {report.hits}{" "}
-                    cached
-                    <br />
-                    Frames {report.done}/{report.total}
-                    {report.eta != null && " · ~" + report.eta + "s left"}
-                    <br />
-                    {report.hardware
-                      ? "Hardware encoding requested"
-                      : "Automatic encoding"}
+                    <button
+                      className="primary"
+                      disabled={!map?.tiles.length || !s || o.duration < 5}
+                      onClick={download}
+                    >
+                      Download video ↓
+                    </button>
+                    <small>
+                      MP4 falls back to WebM if needed. Review private places
+                      before sharing. Export uses your selected camera mode.
+                    </small>
                   </>
                 )}
-              </>
-            ) : (
-              notice
-            )}
-          </div>
+              </fieldset>
+            </>
+          )}
+          {pct >= 0 ? (
+            <ExportPanel
+              report={report}
+              pct={pct}
+              options={o}
+              cancel={() => abort.current.abort()}
+            />
+          ) : (
+            <div role="status">{notice}</div>
+          )}
         </section>
         <section className="preview">
           {s && (

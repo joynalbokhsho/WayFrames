@@ -627,3 +627,147 @@ li svg rect[height="16"] {
     font-size: clamp(52px, 14vw, 80px);
   }
 }
+
+.export-panel {
+  container-type: inline-size;
+  margin-top: 16px;
+  border: 1px solid #39594b;
+  border-radius: 20px;
+  padding: clamp(15px, 3vw, 24px);
+  background:
+    radial-gradient(ellipse at top right, #27463266, transparent 65%), #11201d;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  animation: export-enter 0.36s ease-out;
+}
+.export-heading,
+.export-footer,
+.export-metrics {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.export-panel span,
+.export-metrics {
+  color: #a9bfb6;
+  font-size: 12px;
+  font-weight: 500;
+}
+.export-heading span,
+.export-footer span {
+  display: block;
+  margin-top: 4px;
+}
+.export-heading strong[role="status"] {
+  display: block;
+  padding: 0;
+  font-size: clamp(15px, 4cqi, 19px);
+}
+.export-heading b {
+  margin-left: auto;
+  font-size: clamp(24px, 8cqi, 36px);
+  letter-spacing: -0.05em;
+  color: var(--accent);
+}
+.export-orbit {
+  color: var(--accent);
+  flex: none;
+}
+.export-orbit g {
+  transform-origin: center;
+  animation: export-turn 2s linear infinite;
+}
+.export-track {
+  margin: 20px 0;
+  background: #30463e;
+  height: 8px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.export-track div {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(
+      100deg,
+      #6ee4be,
+      #bdff91 38%,
+      #f4ffe3 50%,
+      #bdff91 62%,
+      #6ee4be
+    )
+    0 0/220% 100%;
+  transition: width 0.32s ease-out;
+  animation: export-shine 2.3s linear infinite;
+}
+.export-metrics {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.export-metrics strong {
+  display: block;
+  margin-top: 5px;
+  color: var(--ink);
+  font-size: clamp(15px, 4cqi, 19px);
+}
+.export-footer {
+  margin-top: 18px;
+  border-top: 1px solid var(--edge);
+  padding-top: 15px;
+  flex-wrap: wrap;
+  font-weight: 600;
+}
+.export-footer button {
+  font-size: 12px;
+  padding: 9px 14px;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.export-footer button:hover {
+  border: 1px solid var(--accent);
+}
+@container (max-width:340px) {
+  .export-orbit {
+    width: 30px;
+  }
+  .export-heading {
+    gap: 7px;
+  }
+  .export-footer button {
+    width: 100%;
+  }
+}
+@container (max-width:280px) {
+  .export-metrics strong span {
+    display: block;
+  }
+  .export-metrics {
+    align-items: flex-start;
+  }
+}
+@keyframes export-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes export-shine {
+  to {
+    background-position: -220% 0;
+  }
+}
+@keyframes export-enter {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .export-panel,
+  .export-panel .export-orbit g,
+  .export-panel .export-track div,
+  .export-panel .export-footer button {
+    animation: none;
+    transition: none;
+  }
+}
