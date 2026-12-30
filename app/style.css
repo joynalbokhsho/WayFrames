@@ -314,6 +314,11 @@ footer {
   margin-bottom: 16px;
   font-size: 14px;
 }
+.footer-credit nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
 .footer-credit a:hover {
   text-decoration: underline;
 }

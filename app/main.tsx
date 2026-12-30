@@ -315,16 +315,7 @@ function App() {
       volumeNode.current?.disconnect();
       volumeNode.current = null;
     };
-  }, [
-    rows,
-    o.music,
-    o.track,
-    o.audioFile,
-    play,
-    map,
-    speed,
-    o.duration,
-  ]);
+  }, [rows, o.music, o.track, o.audioFile, play, map, speed, o.duration]);
   const jump = React.useCallback((v) => {
     at.current = v;
     seek(v);
@@ -631,7 +622,9 @@ function App() {
                   <b>Your file stays on your device</b>
                   <br />
                   Map services see the areas shown.{" "}
-                  <a href="#privacy">How it works</a>
+                  <a href="/privacy/" target="_blank" rel="noopener">
+                    Privacy Policy
+                  </a>
                 </div>
               </aside>
             </>
@@ -1106,6 +1099,11 @@ function App() {
           expire after seven days and are cleaned up after cached exports. Clear
           them in Map and video settings.
         </p>
+        <p>
+          <a href="/privacy/" target="_blank" rel="noopener">
+            Read the full Privacy Policy ↗
+          </a>
+        </p>
         <details>
           <summary>Which files work?</summary>Choose a phone Timeline JSON,
           Records.json or monthly Takeout files. Format support varies. Distance
@@ -1125,10 +1123,21 @@ function App() {
               @joynalbokhsho on GitHub
             </a>
           </span>
-          {new Date() < new Date("2027-01-11T00:00:00+06:00") && (
-            <span>Open-source release planned after January 10, 2027.</span>
-          )}
+          <nav aria-label="Legal">
+            <a href="/privacy/" target="_blank" rel="noopener">
+              Privacy Policy
+            </a>
+            <a href="/terms/" target="_blank" rel="noopener">
+              Terms and Conditions
+            </a>
+          </nav>
         </div>
+        <p>
+          WayFrames is an open-source project in development.{" "}
+          <a href="/terms/#source" target="_blank" rel="noopener">
+            Source and licensing ↗
+          </a>
+        </p>
         Satellite imagery ©{" "}
         <a href="https://cloudless.eox.at/">EOX Sentinel-2 cloudless</a>{" "}
         (modified Copernicus Sentinel data 2016, colours changed),{" "}

@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import { fileURLToPath } from "node:url";
 export default defineConfig({
   root: "app",
   envDir: "..",
@@ -13,5 +14,13 @@ export default defineConfig({
       ],
     },
   },
-  build: { outDir: "../dist", emptyOutDir: true },
+  build: {
+    outDir: "../dist",
+    emptyOutDir: true,
+    rollupOptions: {
+      input: ["index", "privacy/index", "terms/index"].map((page) =>
+        fileURLToPath(new URL("./app/" + page + ".html", import.meta.url)),
+      ),
+    },
+  },
 });

@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy Policy · WayFrames</title>
+    <meta
+      name="description"
+      content="Your Timeline stays on your device. Map requests can reveal approximate travel areas. Here’s what each service receives and how to clear stored data."
+    />
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/legal.css" />
+  </head>
+  <body id="top">
+    <header>
+      <a class="brand" href="/"
+        ><img src="/favicon.svg" alt="" width="38" height="38" />WayFrames</a
+      ><a href="/">Back to studio ↗</a>
+    </header>
+    <main>
+      <div class="intro">
+        <span>WAYFRAMES &nbsp; / &nbsp; LEGAL</span>
+        <h1>Privacy Policy</h1>
+        <p>
+          Your Timeline stays on your device. Map requests can reveal
+          approximate travel areas. Here’s what each service receives and how to
+          clear stored data.
+        </p>
+        <time datetime="2026-12-31">Last updated December 31, 2026</time>
+      </div>
+      <div class="layout">
+        <nav aria-label="On this page">
+          <strong>On this page</strong><a href="#scope">Who runs WayFrames</a
+          ><a href="#files">What happens to your files</a
+          ><a href="#maps">What map providers can see</a
+          ><a href="#counts">Visitor and video counters</a
+          ><a href="#retention">Storage and retention</a
+          ><a href="#providers">Hosting and other services</a
+          ><a href="#sharing">Downloads and sharing</a
+          ><a href="#controls">How to clear your data</a
+          ><a href="#rights">Your choices and rights</a
+          ><a href="#contact">Contact and updates</a>
+        </nav>
+        <article>
+          <section id="scope">
+            <h2>Who runs WayFrames</h2>
+            <p>
+              This policy covers the WayFrames website at
+              <strong>wayframes.vercel.app</strong>, maintained by
+              <a href="https://github.com/joynalbokhsho">@joynalbokhsho</a>. It
+              explains what happens when you visit the studio, choose a file,
+              create a travel report or share an export.
+            </p>
+            <p>
+              WayFrames is an open-source project in development. Public release
+              is planned after January 10, 2027. Anyone running a separate copy
+              can change how it handles data. Check the operator and privacy
+              policy of the site you use.
+            </p>
+          </section>
+          <section id="files">
+            <h2>What happens to your files</h2>
+            <p>
+              You choose a Google Maps Timeline export from your device.
+              WayFrames works without a WayFrames account, Google sign-in or
+              live GPS access. The browser reads coordinates, timestamps, visits
+              and activity labels from the file to draw routes, calculate
+              distances and build statistics.
+            </p>
+            <p>
+              Import reads the <strong>whole selected file</strong> so the
+              studio can offer years and date ranges. The travel period controls
+              what appears in the preview, reports and exports. To identify
+              first visits, the app also checks earlier records in the imported
+              history. Place estimates use geographic datasets downloaded to
+              your browser.
+            </p>
+            <p>
+              Your JSON, custom soundtrack, title and optional social handle are
+              processed on your device. The studio does not upload them or your
+              rendered videos, images, PDFs or spreadsheets to a WayFrames
+              account or server. We cannot recover a lost export for you.
+            </p>
+          </section>
+          <section id="maps">
+            <h2>What map providers can see</h2>
+            <p>
+              The studio contacts
+              <a href="https://cloudless.eox.at/">EOX</a> for satellite imagery
+              and <a href="https://openfreemap.org/">OpenFreeMap</a> for map
+              labels. The homepage requests the demo area. After import, the
+              browser can request tiles covering your selected travels during
+              preview, preloading and rendering, including nearby areas outside
+              the current frame.
+            </p>
+            <p>
+              These requests include tile coordinates and zoom levels. Providers
+              also receive network information such as your IP address and
+              request time. Together these can reveal approximate travel areas,
+              including sensitive places. A more detailed zoom can narrow the
+              area considerably.
+            </p>
+            <p>
+              Hiding a place name, choosing another map style or turning off
+              tile caching still allows map requests. If you need to keep an
+              area entirely private from map providers, remove it from a copy of
+              your file before import or avoid opening the file here.
+            </p>
+          </section>
+          <section id="counts">
+            <h2>Visitor and video counters</h2>
+            <p>
+              On the hosted studio, we use public counters to estimate how many
+              browsers visit and how many videos finish rendering. Only
+              aggregate counts are displayed. Returning in a different browser
+              or clearing site data can count as a new visit.
+            </p>
+            <ul>
+              <li>
+                <strong>Visits.</strong> The browser sends a random identifier
+                to the visit endpoint. After a successful registration, the
+                browser saves it under <code>wayframe:visitor</code> in local
+                storage. We use the same identifier to avoid counting a browser
+                twice for the day, week and all-time totals.
+              </li>
+              <li>
+                <strong>Renders.</strong> A successful video export sends a
+                separate random event identifier to avoid counting a retry
+                twice. This records completion of rendering. It cannot confirm a
+                file was saved or shared.
+              </li>
+              <li>
+                <strong>Abuse prevention.</strong> The counter service uses the
+                request IP address and day to generate a keyed rate-limit value.
+                The Redis rate-limit key contains that value instead of the raw
+                address.
+              </li>
+            </ul>
+            <p>
+              These event bodies contain a random ID. They exclude routes,
+              filenames, travel statistics and media. The studio periodically
+              refreshes totals while the page is visible. We do not use these
+              counters for advertising or sell your Timeline data.
+            </p>
+          </section>
+          <section id="retention">
+            <h2>Storage and retention</h2>
+            <p>
+              The studio uses browser local storage and IndexedDB. The counter
+              itself does not require a tracking cookie. Browser and
+              infrastructure services may separately cache files or maintain
+              security logs.
+            </p>
+            <dl>
+              <dt>Open session</dt>
+              <dd>
+                Imported records and decoded media may remain in tab memory.
+                Start over resets the editor. Close the tab to end the session.
+                Original files and saved downloads stay where you stored them.
+              </dd>
+              <dt>Satellite tile cache</dt>
+              <dd>
+                Enabled by default for exports. Tile images and keys can reveal
+                areas viewed. Entries older than seven days are ignored. Cleanup
+                after a cached export removes old entries and keeps up to 3,000
+                recent tiles. Expired entries can remain on disk until cleanup.
+              </dd>
+              <dt>Browser visitor ID</dt>
+              <dd>
+                Local storage has no scheduled expiry. The ID remains until site
+                data is cleared or the browser removes it.
+              </dd>
+              <dt>Server counters in Redis</dt>
+              <dd>
+                Daily and weekly visitor records expire two and fourteen days
+                after the last visit recorded for that period, respectively.
+                All-time visitor IDs and aggregate totals have no automatic
+                expiry. Older aggregate counting records may also remain. Render
+                deduplication keys expire after seven days. Rate-limit keys
+                expire after 60 seconds.
+              </dd>
+            </dl>
+          </section>
+          <section id="providers">
+            <h2>Hosting and other services</h2>
+            <p>
+              The hosted site uses Vercel to serve pages and run counter
+              endpoints. Hosting and network providers may process IP addresses,
+              browser details, request paths, timestamps and errors to deliver
+              and secure the site. The counter database is hosted separately.
+              Provider log retention may differ from the counter periods above.
+            </p>
+            <p>
+              Hosting, map and sharing services may process requests outside
+              your country. Review the
+              <a href="https://vercel.com/legal/privacy-notice"
+                >Vercel Privacy Notice</a
+              >
+              and the policies of services you choose to visit. Opening a link
+              to GitHub or another site sends a request to that site.
+            </p>
+          </section>
+          <section id="sharing">
+            <h2>Downloads and sharing</h2>
+            <p>
+              Travel patterns can identify a home, workplace, school or a person
+              you visited. Check the full preview, text, dates, endpoints and
+              recurring routes before posting. Even an unlabeled route can be
+              recognizable.
+            </p>
+            <p>
+              Image privacy controls apply to the gallery. Hiding locations
+              replaces mapped routes with charts and masks place names. Review
+              custom titles separately. A ZIP made with any privacy control
+              switched off excludes the detailed PDF and CSV. Direct PDF and CSV
+              downloads can still include personal details. Check video settings
+              separately.
+            </p>
+            <p>
+              When you choose a share destination, your device passes the
+              selected file to that service. Its privacy and retention rules
+              then apply. Your device may also back up downloads to cloud
+              storage. WayFrames cannot remove copies held by others.
+            </p>
+          </section>
+          <section id="controls">
+            <h2>How to clear your data</h2>
+            <ol>
+              <li>
+                Use <strong>Start over</strong> to leave the current project.
+                Close the tab when you finish, especially on shared devices.
+              </li>
+              <li>
+                In <strong>Map and video settings</strong>, turn off
+                <strong>Cache export tiles</strong> for future renders and use
+                <strong>Clear export tile cache</strong> to remove existing
+                entries.
+              </li>
+              <li>
+                Use your browser’s site data settings for this domain to remove
+                local storage, IndexedDB and cached content. This does not erase
+                existing server counter records. A later visit may create a new
+                identifier.
+              </li>
+              <li>
+                Delete downloaded files and any synced copies separately.
+                Contact the destination service to manage shared copies.
+              </li>
+            </ol>
+          </section>
+          <section id="rights">
+            <h2>Your choices and rights</h2>
+            <p>
+              Depending on where you live, you may have rights to request
+              access, correction, deletion, restriction or portability of
+              personal data, object to processing, withdraw consent where it
+              applies or complain to a privacy regulator. Where a legal basis is
+              required, the purposes include providing the features you request,
+              protecting the service and measuring usage. Applicable legal
+              requirements depend on your location.
+            </p>
+            <p>
+              Tell us which feature and approximate date your request concerns.
+              We may need to verify that a record belongs to you. We cannot
+              search local files on your device. Linking a random visitor ID to
+              you may be impossible after you clear it.
+            </p>
+            <p>
+              For children’s location data, a parent or guardian should review
+              the file and any intended sharing. If you believe a child’s
+              information was exposed, contact the maintainer privately.
+            </p>
+          </section>
+          <section id="contact">
+            <h2>Contact and updates</h2>
+            <p>
+              Start with the contact information on
+              <a href="https://github.com/joynalbokhsho"
+                >@joynalbokhsho’s GitHub profile</a
+              >. Ask for a private channel before sending sensitive details.
+              Public issues and comments are visible to other people. Keep
+              Timeline files, home addresses, browser identifiers and private
+              screenshots out of public posts.
+            </p>
+            <p>
+              We will update this page and its date when our practices change.
+              Review the current policy before importing sensitive data.
+            </p>
+          </section>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <a href="/privacy/" aria-current="page">Privacy Policy</a
+      ><a href="/terms/">Terms and Conditions</a
+      ><a href="#top">Back to top ↑</a>
+    </footer>
+  </body>
+</html>

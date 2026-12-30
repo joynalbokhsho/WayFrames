@@ -1,0 +1,201 @@
+@import "@fontsource-variable/montserrat";
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0 auto;
+  width: min(1080px, 90%);
+  background:
+    radial-gradient(ellipse 85% 760px at 85% 0, #1b3930, transparent), #0c1514;
+  color: #c8d9d2;
+  font:
+    500 16px/1.8 "Montserrat Variable",
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+header,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 21px 0;
+  font-size: 14px;
+}
+header {
+  justify-content: space-between;
+  border-bottom: 1px solid #344440;
+}
+footer {
+  border-top: 1px solid #344440;
+  margin-top: 64px;
+  padding: 28px 0 46px;
+}
+footer a:last-child {
+  margin-left: auto;
+}
+a {
+  color: #bdff91;
+  text-underline-offset: 4px;
+  font-weight: 650;
+}
+header a,
+nav a {
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+a:focus-visible {
+  outline: 2px solid #bdff91;
+  outline-offset: 4px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #f3f3ec;
+  font-size: 22px;
+  letter-spacing: -0.05em;
+  font-weight: 800;
+}
+.intro {
+  padding: clamp(44px, 7vw, 86px) 0 42px;
+}
+.intro span {
+  font: 700 12px monospace;
+  letter-spacing: 0.16em;
+  color: #bdff91;
+}
+h1,
+h2,
+strong,
+dt {
+  color: #f3f3ec;
+}
+h1,
+h2 {
+  line-height: 1.15;
+  letter-spacing: -0.05em;
+}
+h1 {
+  font-size: clamp(38px, 6.5vw, 74px);
+  margin: 12px 0 22px;
+}
+.intro p {
+  max-width: 790px;
+  font-size: clamp(16px, 2vw, 20px);
+  line-height: 1.6;
+}
+time {
+  font-size: 13px;
+  color: #abc2b8;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 275px minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(32px, 6vw, 86px);
+}
+nav {
+  background: #14211e;
+  border: 1px solid #344440;
+  padding: 22px;
+  border-radius: 18px;
+  position: sticky;
+  top: 22px;
+  max-height: calc(100dvh - 44px);
+  overflow: auto;
+}
+nav strong {
+  display: block;
+  margin-bottom: 10px;
+}
+nav a {
+  display: block;
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 7px 0;
+  color: #c8d9d2;
+}
+nav a:hover,
+li::marker,
+section:target h2 {
+  color: #bdff91;
+}
+section {
+  border-top: 1px solid #344440;
+  padding: 32px 0 21px;
+  scroll-margin-top: 20px;
+}
+h2 {
+  font-size: clamp(24px, 3vw, 32px);
+  margin: 0 0 20px;
+}
+ul,
+ol {
+  padding-left: 22px;
+}
+li,
+dd {
+  margin-bottom: 12px;
+}
+dd {
+  margin-left: 0;
+}
+dt {
+  font-weight: 700;
+}
+code {
+  font-size: 0.96em;
+  color: #bdff91;
+}
+[aria-current] {
+  color: #c8d9d2;
+}
+@media (max-width: 800px) {
+  .layout {
+    display: block;
+  }
+  nav {
+    position: static;
+    max-height: none;
+    margin-bottom: 28px;
+  }
+  body {
+    font-size: 15px;
+  }
+  header,
+  footer {
+    font-size: 12px;
+    gap: 10px;
+  }
+  .brand {
+    font-size: 18px;
+  }
+  .brand img {
+    width: 30px;
+    height: 30px;
+  }
+  footer a:last-child {
+    margin-left: 0;
+  }
+}
+@media print {
+  body,
+  body * {
+    color: black !important;
+    background: white !important;
+  }
+  nav,
+  header,
+  footer {
+    display: none;
+  }
+  .layout {
+    display: block;
+  }
+  h2 {
+    break-after: avoid;
+  }
+}
