@@ -141,6 +141,15 @@
                 optional Google Analytics.
               </li>
               <li>
+                <strong>Country totals.</strong> For today, this week and all
+                time, each browser counts toward the first network country we
+                can identify for that period. We store aggregate country counts
+                and a separate set of browser IDs already counted for each
+                period. These follow the same retention periods as the visitor
+                counters. Older visits without a known country appear as
+                Unknown. A return visit can supply a missing country.
+              </li>
+              <li>
                 <strong>Renders.</strong> A successful video export sends a
                 separate random event identifier to avoid counting a retry
                 twice. This records completion of rendering. It cannot confirm a

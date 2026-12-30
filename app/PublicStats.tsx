@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 
 import { Count } from "./Count";
-import { LiveVisitors } from "./LiveVisitors";
+import { LiveVisitors, type CountryPeriods } from "./LiveVisitors";
 
 const labels = {
   today: "Visitors today",
@@ -11,6 +11,7 @@ const labels = {
 };
 type Stats = Record<keyof typeof labels, number> & {
   countries?: Record<string, number>;
+  countryPeriods?: CountryPeriods;
 };
 const local =
   import.meta.env.DEV ||
@@ -125,7 +126,10 @@ export function PublicStats() {
           </div>
         ))}
       </section>
-      <LiveVisitors countries={stats.countries} />
+      <LiveVisitors
+        countries={stats.countries}
+        periods={stats.countryPeriods}
+      />
     </>
   );
 }

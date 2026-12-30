@@ -11,6 +11,42 @@
     radial-gradient(ellipse at 28% 54%, #1b3832, transparent 64%), #101e1b;
   font-variant-numeric: tabular-nums;
 }
+.country-periods {
+  display: flex;
+  width: fit-content;
+  margin-bottom: 20px;
+  padding: 4px;
+  border: 1px solid var(--edge);
+  border-radius: 24px;
+  background: #0c1916;
+}
+.country-periods button {
+  padding: 10px 17px;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  color: #bad0c8;
+  font-size: 13px;
+  font-weight: 650;
+}
+.country-periods button:hover {
+  color: var(--accent);
+}
+.country-periods button[aria-pressed="true"] {
+  background: var(--accent);
+  color: #10241c;
+}
+@media (max-width: 520px) {
+  .country-periods {
+    display: grid;
+    width: 100%;
+    grid-template-columns: 1fr 1fr;
+    border-radius: 20px;
+  }
+  .country-periods button {
+    padding: 12px 4px;
+  }
+}
 .live-heading {
   display: flex;
   align-items: center;

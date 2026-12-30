@@ -79,14 +79,31 @@ function drawWorld(canvas: HTMLCanvasElement, atlas: any) {
   return positions;
 }
 
-export function LiveVisitors({ countries }: { countries?: Countries }) {
+const ranges = {
+  realtime: "Realtime",
+  today: "Today",
+  weekly: "This week",
+  total: "All time",
+};
+type Range = keyof typeof ranges;
+export type CountryPeriods = Record<Exclude<Range, "realtime">, Countries>;
+
+export function LiveVisitors({
+  countries,
+  periods,
+}: {
+  countries?: Countries;
+  periods?: CountryPeriods;
+}) {
+  const [range, setRange] = useState<Range>("realtime");
   const canvas = useRef<HTMLCanvasElement>(null);
   const [positions, setPositions] = useState<Map<string, Point>>();
   const [expanded, setExpanded] = useState(false);
   const [selected, select] = useState("");
   const [failed, setFailed] = useState(false);
-  const data = countries;
-  const ready = !!data;
+  const realtime = range === "realtime";
+  const data = range === "realtime" ? countries : periods?.[range];
+  const ready = !!(countries || periods);
   useEffect(() => {
     const node = canvas.current;
     if (!node || !ready) return;
@@ -114,33 +131,60 @@ export function LiveVisitors({ countries }: { countries?: Countries }) {
       controller.abort();
     };
   }, [ready]);
-  if (!data) return null;
-  const rows = Object.entries(data).sort(
-    ([a, x], [b, y]) => y - x || a.localeCompare(b),
+  if (!ready) return null;
+  const rows = Object.entries(data ?? {}).sort(
+    ([a, x], [b, y]) =>
+      Number(a === "ZZ") - Number(b === "ZZ") || y - x || a.localeCompare(b),
   );
   const total = rows.reduce((sum, [, n]) => sum + n, 0);
   const label = (code: string) =>
     code === "ZZ" ? "Unknown" : (names.of(code) ?? code);
-  const active = data[selected]
+  const active = data?.[selected]
     ? selected
     : rows.find(([code]) => code !== "ZZ")?.[0];
   return (
-    <section className="live-world" aria-label="Live visitors by country">
+    <section className="live-world" aria-label="Visitors by country">
       <div className="live-heading">
         <div>
           <small>
-            <i /> LIVE · LAST 30 MINUTES
+            {realtime ? (
+              <>
+                <i /> LIVE · LAST 30 MINUTES
+              </>
+            ) : (
+              "VISITORS · " + ranges[range].toUpperCase()
+            )}
           </small>
-          <h2>Live around the world</h2>
+          <h2>{realtime ? "Live around the world" : "Visitors by country"}</h2>
         </div>
         <div
           className="live-number"
           role="status"
-          aria-label={format.format(total) + " active visitors"}
+          aria-label={
+            ranges[range] +
+            ": " +
+            (data ? format.format(total) + " visitors" : "Unavailable")
+          }
         >
-          <Count value={total} />{" "}
+          {data ? <Count value={total} /> : <span>—</span>}{" "}
           <span>{total === 1 ? "visitor" : "visitors"}</span>
         </div>
+      </div>
+      <div className="country-periods" role="group" aria-label="Visitor period">
+        {(Object.keys(ranges) as Range[]).map((key) => (
+          <button
+            type="button"
+            key={key}
+            aria-pressed={range === key}
+            onClick={() => {
+              setRange(key);
+              select("");
+              setExpanded(false);
+            }}
+          >
+            {ranges[key]}
+          </button>
+        ))}
       </div>
       <div className="live-layout">
         <div>
@@ -163,12 +207,28 @@ export function LiveVisitors({ countries }: { countries?: Countries }) {
             })}
           </div>
           <p>
-            {failed ? "Map unavailable. " : ""}Approximate countries by network
-            location · Updated every minute
+            {failed ? "Map unavailable. " : ""}
+            {realtime
+              ? "Approximate countries by network location · Updated every minute"
+              : "First known network country per browser." +
+                (range === "weekly" ? " Weeks start on Monday." : "") +
+                (data?.ZZ
+                  ? " Unknown includes visits before country tracking began."
+                  : "")}
           </p>
         </div>
-        <div className="live-list">
-          {!total && <p>No active visitors in the last 30 minutes.</p>}
+        <div className="live-list" key={range}>
+          {!data ? (
+            <p>Country counts are temporarily unavailable.</p>
+          ) : (
+            !total && (
+              <p>
+                {realtime
+                  ? "No active visitors in the last 30 minutes."
+                  : "No visitors in this period."}
+              </p>
+            )
+          )}
           {(expanded ? rows : rows.slice(0, 5)).map(([code, n]) => {
             const flag =
               flags[

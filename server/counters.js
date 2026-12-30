@@ -46,6 +46,8 @@ for i=1,3 do
  local key=KEYS[i]
  local legacy=key..':legacy-hll'
  local members=key..':seen'
+ local assigned=key..':assigned'
+ local distribution=key..':countries'
  local value=redis.pcall('GET',key)
  if value and (type(value)~='string' or not string.match(value,'^%d+$')) then
   redis.call('PFCOUNT',key) -- validate before moving any existing value
@@ -76,14 +78,23 @@ for i=1,3 do
     value=redis.call('INCR',key)
    end
   end
+  -- Keep only aggregate country counts and a set of IDs already attributed.
+  -- The legacy sketch can undercount, so never allocate more than the total.
+  if ARGV[5]~='ZZ' and redis.call('SCARD',assigned)<(tonumber(value) or 0)
+     and redis.call('SADD',assigned,id)==1 then
+   redis.call('HINCRBY',distribution,ARGV[5],1)
+  end
   if i<3 then
    local seconds=i==1 and 172800 or 1209600
    redis.call('EXPIRE',key,seconds)
    redis.call('EXPIRE',members,seconds)
    redis.call('EXPIRE',legacy,seconds)
+   redis.call('EXPIRE',assigned,seconds)
+   redis.call('EXPIRE',distribution,seconds)
   end
  end
  result[i]=tonumber(value) or 0
+ result[i+4]=redis.call('HGETALL',distribution)
 end
 if action=='render' and redis.call('SET',KEYS[6],'1','NX','EX',604800) then
  redis.call('INCR',KEYS[4])
@@ -119,13 +130,26 @@ for _,code in ipairs(redis.call('SMEMBERS',KEYS[1])) do
 end
 return result`;
 
-async function live(id = "", country = "") {
-  const code =
-    typeof country === "string" &&
+function countryCode(country) {
+  return typeof country === "string" &&
     /^[A-Z]{2}$/.test(country) &&
     (iso.isValid(country) || country === "XK")
-      ? country
-      : "ZZ";
+    ? country
+    : "ZZ";
+}
+
+function distribution(result, total = 0) {
+  const countries = {};
+  for (let i = 0; i < result.length; i += 2) {
+    const count = Number(result[i + 1]);
+    countries[result[i]] = count;
+    total -= count;
+  }
+  if (total > 0) countries.ZZ = total;
+  return countries;
+}
+
+async function live(id = "", code = "ZZ") {
   const result = await database().eval(
     presence,
     1,
@@ -134,10 +158,7 @@ async function live(id = "", country = "") {
     id,
     code,
   );
-  const countries = {};
-  for (let i = 0; i < result.length; i += 2)
-    countries[result[i]] = Number(result[i + 1]);
-  return countries;
+  return distribution(result);
 }
 
 export function endpoint(action) {
@@ -188,6 +209,7 @@ export function endpoint(action) {
           .update(day + ip)
           .digest("hex");
       }
+      const country = countryCode(req.headers["x-vercel-ip-country"]);
       const counts = await database().eval(
         counters,
         6,
@@ -198,21 +220,33 @@ export function endpoint(action) {
         id,
         action === "visit" ? 120 : 30,
         randomUUID(),
+        country,
       );
       if (!counts) return res.status(429).end();
-      const [today, weekly, total, renders] = counts;
+      const [today, weekly, total, renders, dailyRows, weeklyRows, totalRows] =
+        counts;
+      const countryPeriods = {
+        today: distribution(dailyRows, today),
+        weekly: distribution(weeklyRows, weekly),
+        total: distribution(totalRows, total),
+      };
       const countries =
         action === "render"
           ? undefined
-          : await live(id, req.headers["x-vercel-ip-country"]).catch(
-              () => undefined,
-            );
+          : await live(id, country).catch(() => undefined);
       res.setHeader("X-Wayframe-Counters", "integer-v1");
       if (read)
         res.setHeader("Cache-Control", "public, max-age=0, s-maxage=15");
       return res
         .status(200)
-        .json({ today, weekly, total, renders: Number(renders), countries });
+        .json({
+          today,
+          weekly,
+          total,
+          renders: Number(renders),
+          countries,
+          countryPeriods,
+        });
     } catch {
       return res.status(503).end();
     }

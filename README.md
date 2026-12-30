@@ -244,6 +244,8 @@ The counter endpoints run when Redis is configured, analytics are enabled, and `
 | `/api/stats` | GET | Read aggregate visitor and render totals |
 | `/api/realtime` | GET | Read the last 30 minutes of visitor counts by country |
 
+Use **Realtime** (default), **Today**, **This week** or **All time** to change the map, counts and percentages. The three historical views use the first known country per browser for each period. Weeks begin on Monday in the reporting timezone. Earlier visitors without country data appear under Unknown until they return. The `countryPeriods` field on `/api/stats` contains these three breakdowns under `today`, `weekly` and `total`.
+
 **Live around the world** appears below the visitor cards. Visible tabs refresh once per minute. Redis counts each browser ID once, using the latest `x-vercel-ip-country` value. Missing or invalid codes appear as Unknown (`ZZ`). The public API returns aggregate counts only. GET responses can be cached for 15 seconds. Network location, browser storage and different consent rules can produce different counts from GA4. No additional credentials are needed.
 
 ### Static hosting
