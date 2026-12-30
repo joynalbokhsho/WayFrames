@@ -1,3 +1,4 @@
+import { TimelineGuide } from "./TimelineGuide";
 import { pruneTiles } from "./tileStore";
 import { soundtrack, level } from "./music";
 import React, { useState, useMemo, useRef, useEffect } from "react";
@@ -878,56 +879,7 @@ function App() {
             iPhone
           </button>
         </div>
-        <ol>
-          {(ios
-            ? [
-                "Open Google Maps and tap your profile picture.",
-                "Choose Settings, then Personal content.",
-                "Tap Export Timeline data and save the JSON to Files.",
-              ]
-            : [
-                "Open Settings and choose Location.",
-                "Tap Location services, then Timeline.",
-                "Choose Export Timeline data and save the JSON file.",
-              ]
-          ).map((step, i) => (
-            <li key={i}>
-              <svg
-                width="82"
-                height="105"
-                viewBox="0 0 82 105"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3"
-                strokeLinecap="round"
-              >
-                <rect
-                  x="10"
-                  y="2"
-                  width="62"
-                  height="100"
-                  rx="11"
-                  fill="white"
-                />
-                <path d="M34 10h14M34 95h14" />
-                <rect
-                  x="16"
-                  y={24 + 18 * i}
-                  width="50"
-                  height="16"
-                  rx="5"
-                  fill="#ffdf32"
-                  stroke="none"
-                />
-                {[0, 1, 2].map((j) => (
-                  <path key={j} d={"M23 " + (32 + 18 * j) + "h2m7 0h23"} />
-                ))}
-              </svg>
-              <b>{i + 1}</b>
-              {step}
-            </li>
-          ))}
-        </ol>
+        <TimelineGuide ios={ios} />
         <a href="#app">I have my file ↑</a>
       </article>
       <article id="privacy">
