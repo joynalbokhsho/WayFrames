@@ -1,6 +1,17 @@
 // Run locally with Node 22.13+ using npm test. No network requests.
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
+import { visitorCountry } from "./server/counters.js";
+
+const headers = { "x-vercel-ip-country": "BD", "cf-ipcountry": "AE" };
+assert.equal(visitorCountry(headers, ""), "BD");
+assert.equal(visitorCountry(headers, "vercel"), "BD");
+assert.equal(visitorCountry(headers, " Cloudflare "), "AE");
+assert.equal(visitorCountry(headers, "invalid"), "ZZ");
+assert.equal(visitorCountry({ "cf-ipcountry": "AE" }, "vercel"), "ZZ");
+for (const code of [undefined, "XX", "T1", "BD,US", ["AE"]]) {
+  assert.equal(visitorCountry({ ...headers, "cf-ipcountry": code }, "cloudflare"), "ZZ");
+}
 import {
   story,
   counterDistance,

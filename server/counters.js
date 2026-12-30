@@ -130,7 +130,18 @@ for _,code in ipairs(redis.call('SMEMBERS',KEYS[1])) do
 end
 return result`;
 
-function countryCode(country) {
+export function visitorCountry(
+  headers,
+  provider = process.env.ANALYTICS_COUNTRY_PROVIDER,
+) {
+  const source = provider?.trim().toLowerCase() || "vercel";
+  // Never mix providers if the selected proxy has no country for this visit.
+  const country =
+    source === "cloudflare"
+      ? headers["cf-ipcountry"]
+      : source === "vercel"
+        ? headers["x-vercel-ip-country"]
+        : undefined;
   return typeof country === "string" &&
     /^[A-Z]{2}$/.test(country) &&
     (iso.isValid(country) || country === "XK")
@@ -209,7 +220,7 @@ export function endpoint(action) {
           .update(day + ip)
           .digest("hex");
       }
-      const country = countryCode(req.headers["x-vercel-ip-country"]);
+      const country = visitorCountry(req.headers);
       const counts = await database().eval(
         counters,
         6,
@@ -237,16 +248,14 @@ export function endpoint(action) {
       res.setHeader("X-Wayframe-Counters", "integer-v1");
       if (read)
         res.setHeader("Cache-Control", "public, max-age=0, s-maxage=15");
-      return res
-        .status(200)
-        .json({
-          today,
-          weekly,
-          total,
-          renders: Number(renders),
-          countries,
-          countryPeriods,
-        });
+      return res.status(200).json({
+        today,
+        weekly,
+        total,
+        renders: Number(renders),
+        countries,
+        countryPeriods,
+      });
     } catch {
       return res.status(503).end();
     }

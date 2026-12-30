@@ -225,6 +225,7 @@ Copy-Item -LiteralPath .env.example -Destination .env
 | `REDIS_URL` | Server only | Connection URL for the optional standalone Redis database |
 | `ANALYTICS_ENABLED` | Server only | Set to `false` to disable public counters |
 | `ANALYTICS_TIMEZONE` | Server only | Date boundaries for visitor counts. Defaults to `Asia/Dhaka`. Weeks begin on Monday. |
+| `ANALYTICS_COUNTRY_PROVIDER` | Server only | Country source for Realtime and new historical counts. Set to `vercel` (default) or `cloudflare`. |
 
 For a custom credit, set `VITE_WEBSITE_URL=https://example.com/travel`. The watermark reads **© example.com/travel**. Query strings and fragments are dropped. Restart Vite or rebuild after changing public variables. Treat every `VITE_` value as public. Keep Redis credentials in server-side settings.
 
@@ -246,7 +247,15 @@ The counter endpoints run when Redis is configured, analytics are enabled, and `
 
 Use **Realtime** (default), **Today**, **This week** or **All time** to change the map, counts and percentages. The three historical views use the first known country per browser for each period. Weeks begin on Monday in the reporting timezone. Earlier visitors without country data appear under Unknown until they return. The `countryPeriods` field on `/api/stats` contains these three breakdowns under `today`, `weekly` and `total`.
 
-**Live around the world** appears below the visitor cards. Visible tabs refresh once per minute. Redis counts each browser ID once, using the latest `x-vercel-ip-country` value. Missing or invalid codes appear as Unknown (`ZZ`). The public API returns aggregate counts only. GET responses can be cached for 15 seconds. Network location, browser storage and different consent rules can produce different counts from GA4. No additional credentials are needed.
+**Live around the world** appears below the visitor cards. Visible tabs refresh once per minute. Redis counts each browser ID once using its latest network country. The public API returns aggregate counts only. GET responses can be cached for 15 seconds. Network location, browser storage and different consent rules can produce different counts from GA4.
+
+### Switch the country source
+
+Keep `ANALYTICS_COUNTRY_PROVIDER=vercel` for direct visits to a Vercel domain. This uses [Vercel’s country header](https://vercel.com/docs/headers/request-headers#x-vercel-ip-country).
+
+For a custom domain proxied through Cloudflare, enable [CF-IPCountry](https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-ipcountry) on requests to the origin. Restrict direct origin access so clients cannot supply their own country header. Set `ANALYTICS_COUNTRY_PROVIDER=cloudflare` in the Vercel production environment and redeploy. The API still runs on Vercel and uses the same Redis database. No Cloudflare API key is needed.
+
+Only the selected provider is read. Missing or invalid headers, Cloudflare's `XX` and `T1`, and unsupported provider names appear as Unknown (`ZZ`). Existing historical assignments stay unchanged. Realtime updates as browsers refresh.
 
 ### Static hosting
 

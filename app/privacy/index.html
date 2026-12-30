@@ -131,7 +131,8 @@
               </li>
               <li>
                 <strong>Live visitors.</strong> While the studio is visible it
-                refreshes the visit about once a minute. Vercel supplies an
+                refreshes the visit about once a minute. Depending on the
+                deployment, Vercel or a Cloudflare proxy supplies an
                 approximate network country. Redis associates the browser ID
                 with its latest country and visit time for a rolling 30-minute
                 count. Inactive entries expire or are removed on refresh.
