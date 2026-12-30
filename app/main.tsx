@@ -25,10 +25,6 @@ const sample = demo(),
     pace: "Reference",
     style: "Satellite",
     camera: "Follow",
-    perspective: "Auto",
-    direction: "Trail view",
-    range: "Balanced",
-    tilt: 50,
     pointX: 50,
     pointY: 50,
     color: "Multi",
@@ -593,41 +589,6 @@ function App() {
                       "Custom",
                       "Overview",
                     ])}
-                    {o.camera !== "Overview" && (
-                      <>
-                        {select("perspective", "Perspective", [
-                          "Auto",
-                          "Cinematic",
-                          "Classic",
-                        ])}
-                        {o.perspective !== "Classic" && (
-                          <>
-                            {select("direction", "Direction", [
-                              "Trail view",
-                              "Follow travel",
-                              "North up",
-                            ])}
-                            {select("range", "Camera distance", [
-                              "Close",
-                              "Balanced",
-                              "Wide",
-                            ])}
-                            <label>
-                              Maximum tilt · {o.tilt}°
-                              <input
-                                type="range"
-                                min="0"
-                                max="60"
-                                value={o.tilt}
-                                onChange={(e) =>
-                                  change("tilt", +e.target.value)
-                                }
-                              />
-                            </label>
-                          </>
-                        )}
-                      </>
-                    )}
                     {select("color", "Route", [
                       "Multi",
                       "Lime",
