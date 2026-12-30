@@ -1,5 +1,8 @@
+import { loadMusic, musicChunk } from "./music";
 import {
   Output,
+  AudioBufferSource,
+  canEncodeAudio,
   BufferTarget,
   StreamTarget,
   Mp4OutputFormat,
@@ -17,7 +20,12 @@ export async function encode(s, map, o, progress, signal) {
   const bitrate = o.res === 1080 ? 13500000 : 6500000;
   const mp4 =
     o.format === "MP4" &&
-    (await canEncodeVideo("avc", { width, height, bitrate }));
+    (await canEncodeVideo("avc", { width, height, bitrate })) &&
+    (!o.music ||
+      (await canEncodeAudio("aac", {
+        sampleRate: 48000,
+        numberOfChannels: 2,
+      })));
   const codec = mp4 ? "avc" : "vp9";
   if (!mp4 && !(await canEncodeVideo(codec, { width, height, bitrate })))
     throw Error(
@@ -32,6 +40,10 @@ export async function encode(s, map, o, progress, signal) {
     o.duration > 180 && picker
       ? await window["showSaveFilePicker"]({ suggestedName: filename })
       : null;
+  const music = o.music ? await loadMusic(signal) : null;
+  const audio = music
+    ? new AudioBufferSource({ codec: mp4 ? "aac" : "opus", bitrate: 160000 })
+    : null;
   const writable = file ? await file.createWritable() : null;
   const buffer = new BufferTarget();
   const output = new Output({
@@ -47,6 +59,7 @@ export async function encode(s, map, o, progress, signal) {
   });
   const track = new CanvasSource(canvas, { codec, bitrate });
   output.addVideoTrack(track, { frameRate: o.fps });
+  if (audio) output.addAudioTrack(audio);
   await output.start();
   const count = Math.round(o.duration * o.fps);
   try {
@@ -64,6 +77,8 @@ export async function encode(s, map, o, progress, signal) {
       if (!map.detail.complete(frame))
         throw Error("Map detail missing. Retry export.");
       draw(canvas, s, map, o, i / count);
+      if (audio && i % o.fps === 0)
+        await audio.add(musicChunk(music, i / o.fps, count / o.fps, o.volume));
       await track.add(i / o.fps, 1 / o.fps);
       if (i % 5 === 0) {
         progress((i + 1) / count);

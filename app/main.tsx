@@ -1,3 +1,4 @@
+import { soundtrack, level } from "./music";
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/montserrat";
@@ -31,6 +32,8 @@ const sample = demo(),
     distance: true,
     miles: false,
     outro: true,
+    music: false,
+    volume: 65,
     from: "",
     to: "",
   };
@@ -77,6 +80,31 @@ function App() {
       return null;
     }
   }, [rows, o.year, o.from, o.to]);
+
+  const player = useRef<HTMLAudioElement>(null);
+  useEffect(() => {
+    if (!rows || !o.music || !play || !map || pct >= 0) return;
+    const audio = (player.current ??= new Audio(soundtrack));
+
+    const sync = () => {
+      const seconds = at.current * Math.max(5, o.duration);
+      const offset = seconds % 60;
+      if (Math.abs(audio.currentTime - offset) > 0.25)
+        audio.currentTime = offset;
+      audio.volume = level(seconds, Math.max(5, o.duration), o.volume);
+    };
+    audio.loop = true;
+    audio.playbackRate = speed;
+    sync();
+    const timer = setInterval(sync, 50);
+    audio.play().catch((e) => {
+      if (e.name !== "AbortError") msg("Press Play to hear the soundtrack.");
+    });
+    return () => {
+      clearInterval(timer);
+      audio.pause();
+    };
+  }, [rows, o.music, play, map, pct >= 0, speed, o.duration, o.volume]);
   const jump = (v) => {
     at.current = v;
     seek(v);
@@ -434,6 +462,19 @@ function App() {
                     "4:5",
                   ])}
                 </div>
+                {check("music", "Background music · Horizon")}
+                {o.music && (
+                  <label>
+                    Music volume · {o.volume}%
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={o.volume}
+                      onChange={(e) => change("volume", Number(e.target.value))}
+                    />
+                  </label>
+                )}
                 <details>
                   <summary>Map and video settings</summary>
                   <div className="grid">
