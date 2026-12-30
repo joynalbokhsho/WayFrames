@@ -1,7 +1,8 @@
+import { cachedTile, saveTile } from "./tileStore";
 import { clamp } from "./story";
 // Tab-only caches. Keep compressed images longer than decoded GPU resources.
 const blobs = new Map<string, Blob>();
-export function detail(signal: AbortSignal) {
+export function detail(signal: AbortSignal, persist = false) {
   const ready = new Map<string, ImageBitmap>(),
     pending = new Map<string, Promise<void>>();
   const waiting: Array<() => void> = [];
@@ -15,6 +16,50 @@ export function detail(signal: AbortSignal) {
       waiting.shift()();
     }
   }
+
+  const loading = new Map<string, Promise<Blob>>();
+  const cached = new Set<string>();
+  async function fetchTile(key: string) {
+    let blob = blobs.get(key);
+    if (!blob && persist) {
+      blob = await cachedTile(key);
+      if (blob) cached.add(key);
+    }
+    if (!blob) {
+      const started = performance.now();
+      for (let i = 0; i < 3; i++) {
+        try {
+          const r = await fetch(
+            "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/" +
+              key +
+              ".jpg",
+            {
+              signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
+            },
+          );
+          if (!r.ok) throw Error("Tile unavailable");
+          blob = await r.blob();
+          break;
+        } catch (e) {
+          if (i === 2 || signal.aborted) throw e;
+        }
+      }
+      latency = 0.8 * latency + 0.2 * (performance.now() - started);
+      if (persist) void saveTile(key, blob);
+    }
+
+    blobs.set(key, blob);
+    if (blobs.size > 3000) blobs.delete(blobs.keys().next().value);
+    return blob;
+  }
+  function source(key: string) {
+    if (!loading.has(key))
+      loading.set(
+        key,
+        fetchTile(key).finally(() => loading.delete(key)),
+      );
+    return loading.get(key)!;
+  }
   function get(key: string) {
     if (ready.has(key)) {
       const img = ready.get(key);
@@ -27,33 +72,7 @@ export function detail(signal: AbortSignal) {
       waiting.push(async () => {
         try {
           signal.throwIfAborted();
-          let blob = blobs.get(key);
-          if (!blob) {
-            const started = performance.now();
-            for (let i = 0; i < 3; i++) {
-              try {
-                const r = await fetch(
-                  "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/" +
-                    key +
-                    ".jpg",
-                  {
-                    signal: AbortSignal.any([
-                      signal,
-                      AbortSignal.timeout(12000),
-                    ]),
-                  },
-                );
-                if (!r.ok) throw Error("Tile unavailable");
-                blob = await r.blob();
-                break;
-              } catch (e) {
-                if (i === 2 || signal.aborted) throw e;
-              }
-            }
-            latency = 0.8 * latency + 0.2 * (performance.now() - started);
-            blobs.set(key, blob);
-            if (blobs.size > 3000) blobs.delete(blobs.keys().next().value);
-          }
+          const blob = await source(key);
           const img = await createImageBitmap(blob);
           if (signal.aborted) {
             img.close();
@@ -108,6 +127,24 @@ export function detail(signal: AbortSignal) {
     return list;
   }
   return {
+    plan(frame, keys: Set<string>) {
+      for (const t of visible(frame)) keys.add(t.key);
+    },
+    async prepare(keys: Set<string>, onProgress) {
+      const iter = keys.values();
+      let done = 0,
+        hits = 0;
+      await Promise.all(
+        Array.from({ length: 12 }, async () => {
+          for (const key of iter) {
+            signal.throwIfAborted();
+            await source(key);
+            if (cached.has(key)) hits++;
+            onProgress(++done, keys.size, hits);
+          }
+        }),
+      );
+    },
     horizon() {
       return clamp(5 + latency / 250, 5, 10);
     },

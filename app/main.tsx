@@ -1,3 +1,4 @@
+import { pruneTiles } from "./tileStore";
 import { soundtrack, level } from "./music";
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -16,6 +17,7 @@ const sample = demo(),
     duration: 60,
     res: 1080,
     fps: 30,
+    cache: true,
     format: "MP4",
     ratio: "9:16",
     pace: "Reference",
@@ -46,6 +48,7 @@ function App() {
     [busy, loading] = useState(false),
     [map, tiles] = useState(null),
     [loaded, load] = useState(0),
+    [report, setReport] = useState(null),
     [pct, render] = useState(-1),
     [play, toggle] = useState(true),
     [pos, seek] = useState(0),
@@ -256,13 +259,23 @@ function App() {
   );
   async function download() {
     toggle(false);
+    setReport(null);
     render(0);
     msg("");
     abort.current = new AbortController();
     try {
       const ext = await (
         await import("./export")
-      ).encode(s, map, o, render, abort.current.signal);
+      ).encode(
+        s,
+        map,
+        o,
+        (p) => {
+          setReport(p);
+          render(p.percent);
+        },
+        abort.current.signal,
+      );
       msg(ext.toUpperCase() + " ready. Check your saved files.");
     } catch (e) {
       msg(e.message);
@@ -526,6 +539,33 @@ function App() {
                     )}
                     {select("weight", "Line width", [0.5, 1, 2, 3])}
                     {select("glow", "Glow", [0, 0.5, 1, 2])}
+                    <label style={{ gridColumn: "1 / -1" }}>
+                      Export preset
+                      <select
+                        value={o.res + "-" + o.fps}
+                        onChange={(e) => {
+                          const [res, fps] = e.target.value
+                            .split("-")
+                            .map(Number);
+                          set({ ...o, res, fps });
+                        }}
+                      >
+                        {!["720-24", "1080-30", "1080-60"].includes(
+                          o.res + "-" + o.fps,
+                        ) && (
+                          <option disabled value={o.res + "-" + o.fps}>
+                            Custom
+                          </option>
+                        )}
+                        <option value="720-24">Fast · 720p / 24 fps</option>
+                        <option value="1080-30">
+                          Balanced · 1080p / 30 fps
+                        </option>
+                        <option value="1080-60">
+                          Maximum · 1080p / 60 fps
+                        </option>
+                      </select>
+                    </label>
                     {select("res", "Resolution", [720, 1080])}
                     {select("fps", "FPS", [24, 30, 60])}
                     {select("format", "Video", ["MP4", "WebM"])}
@@ -547,6 +587,20 @@ function App() {
                     {check("distance", "Distance")}
                     {check("miles", "Use miles")}
                     {check("outro", "Social outro")}
+                    {check("cache", "Cache export tiles")}
+                  </div>
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        pruneTiles(true).then(
+                          () => msg("Export tile cache cleared."),
+                          () => msg("Storage unavailable."),
+                        )
+                      }
+                    >
+                      Clear export tile cache
+                    </button>
                   </div>
                 </details>
                 <button
@@ -555,7 +609,10 @@ function App() {
                   onClick={download}
                 >
                   {pct >= 0
-                    ? "Rendering " + Math.round(pct * 100) + "%"
+                    ? (report?.stage || "Starting") +
+                      " " +
+                      Math.round(pct * 100) +
+                      "%"
                     : "Download video ↓"}
                 </button>
                 <small>
@@ -570,7 +627,30 @@ function App() {
               )}
             </>
           )}
-          <div role="status">{notice}</div>
+          <div role="status">
+            {pct >= 0 ? (
+              <>
+                <progress style={{ width: "100%" }} value={pct} max={1} />
+                {report?.stage || "Starting export"}
+                {report?.required != null && (
+                  <>
+                    <br />
+                    Tiles {report.tiles}/{report.required} · {report.hits}{" "}
+                    cached
+                    <br />
+                    Frames {report.done}/{report.total}
+                    {report.eta != null && " · ~" + report.eta + "s left"}
+                    <br />
+                    {report.hardware
+                      ? "Hardware encoding requested"
+                      : "Automatic encoding"}
+                  </>
+                )}
+              </>
+            ) : (
+              notice
+            )}
+          </div>
         </section>
         <section className="preview">
           {s && (
@@ -789,7 +869,9 @@ function App() {
           We read your file and render video in this tab. No account or file
           upload is required. EOX and OpenFreeMap receive requests for the map
           areas shown, which can reveal approximate locations. Your export may
-          contain sensitive routes.
+          contain sensitive routes. Export tiles are cached locally by default.
+          Their keys reveal map areas. Tiles expire after seven days and are
+          cleaned up after cached exports. Clear them in Map and video settings.
         </p>
         <details>
           <summary>Which files work?</summary>Choose a phone Timeline JSON,

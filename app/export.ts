@@ -1,22 +1,30 @@
-import { loadMusic, musicChunk } from "./music";
-import {
-  Output,
-  AudioBufferSource,
-  canEncodeAudio,
-  BufferTarget,
-  StreamTarget,
-  Mp4OutputFormat,
-  WebMOutputFormat,
-  CanvasSource,
-  canEncodeVideo,
-} from "mediabunny";
-import { camera, draw } from "./render";
+import { loadMusic } from "./music";
+import { canEncodeAudio, canEncodeVideo } from "mediabunny";
 import { dimensions } from "./dimensions";
+async function background(job, report, signal): Promise<ArrayBuffer | null> {
+  const worker = new Worker(new URL("./encodeWorker.ts", import.meta.url), {
+    type: "module",
+  });
+  const stop = () => worker.postMessage({ cancel: true });
+  signal.addEventListener("abort", stop);
+  try {
+    return await new Promise((resolve, reject) => {
+      worker.onerror = (e) =>
+        reject(Error(e.message || "Background export failed"));
+      worker.onmessage = ({ data }) => {
+        if (data.progress) report(data.progress);
+        else if (data.error) reject(Error(data.error));
+        else resolve(data.buffer);
+      };
+      worker.postMessage({ job });
+    });
+  } finally {
+    signal.removeEventListener("abort", stop);
+    worker.terminate();
+  }
+}
 export async function encode(s, map, o, progress, signal) {
-  const canvas = document.createElement("canvas");
   const [width, height] = dimensions(o, o.res);
-  canvas.width = width;
-  canvas.height = height;
   const bitrate = o.res === 1080 ? 13500000 : 6500000;
   const mp4 =
     o.format === "MP4" &&
@@ -41,64 +49,28 @@ export async function encode(s, map, o, progress, signal) {
       ? await window["showSaveFilePicker"]({ suggestedName: filename })
       : null;
   const music = o.music ? await loadMusic(signal) : null;
-  const audio = music
-    ? new AudioBufferSource({ codec: mp4 ? "aac" : "opus", bitrate: 160000 })
-    : null;
-  const writable = file ? await file.createWritable() : null;
-  const buffer = new BufferTarget();
-  const output = new Output({
-    format: mp4
-      ? new Mp4OutputFormat(writable ? { fastStart: false } : {})
-      : new WebMOutputFormat(),
-    target: writable
-      ? new StreamTarget(
-          new WritableStream({ write: (chunk) => writable.write(chunk) }),
-          { chunked: true },
-        )
-      : buffer,
-  });
-  const track = new CanvasSource(canvas, { codec, bitrate });
-  output.addVideoTrack(track, { frameRate: o.fps });
-  if (audio) output.addAudioTrack(audio);
-  await output.start();
-  const count = Math.round(o.duration * o.fps);
-  try {
-    for (let i = 0; i < count; i++) {
-      if (signal.aborted) throw Error("Export cancelled.");
 
-      const frame = camera(canvas, s, o, i / count);
-      if (i % 6 === 0) {
-        const ahead = [3, 6, 9, 12]
-          .filter((j) => i + j < count)
-          .map((j) => camera(canvas, s, o, (i + j) / count));
-        map.detail.load(ahead).catch(() => {});
-      }
-      if (!map.detail.complete(frame)) await map.detail.load([frame]);
-      if (!map.detail.complete(frame))
-        throw Error("Map detail missing. Retry export.");
-      draw(canvas, s, map, o, i / count);
-      if (audio && i % o.fps === 0)
-        await audio.add(musicChunk(music, i / o.fps, count / o.fps, o.volume));
-      await track.add(i / o.fps, 1 / o.fps);
-      if (i % 5 === 0) {
-        progress((i + 1) / count);
-        await new Promise((r) => setTimeout(r, 0));
-      }
-    }
-    await output.finalize();
-    if (writable) {
-      await writable.close();
-      return ext;
-    }
-  } catch (e) {
-    await output.cancel().catch(() => {});
-    if (writable) await writable.abort().catch(() => {});
-    throw e;
-  }
-
-  const url = URL.createObjectURL(
-    new Blob([buffer.buffer], { type: "video/" + ext }),
-  );
+  const job = {
+    width,
+    height,
+    codec,
+    bitrate,
+    mp4,
+    file,
+    s,
+    o,
+    music: music ? [music.getChannelData(0), music.getChannelData(1)] : null,
+    map: { labels: map.labels, startName: map.startName },
+  };
+  signal.throwIfAborted();
+  const result =
+    typeof Worker !== "undefined" &&
+    typeof OffscreenCanvas !== "undefined" &&
+    typeof VideoEncoder !== "undefined"
+      ? await background(job, progress, signal)
+      : await (await import("./engine")).run(job, progress, signal);
+  if (!result) return ext;
+  const url = URL.createObjectURL(new Blob([result], { type: "video/" + ext }));
   const link = document.createElement("a");
   link.href = url;
   link.download = "travel-timeline-" + o.year + "." + ext;

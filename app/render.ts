@@ -8,7 +8,7 @@ function websiteCredit() {
   try {
     const url = value
       ? new URL(/^https?:\/\//i.test(value) ? value : "https://" + value)
-      : window.location;
+      : self.location;
     if (!value && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))
       return "";
     return url.host + (value ? url.pathname.replace(/\/$/, "") : "");
@@ -35,16 +35,19 @@ const colors = [
 ];
 const ease = (x) => x * x * (3 - 2 * x);
 const mix = (a, b, f) => a + (b - a) * f;
-const date = (d) =>
-  new Date(d + "T12:00:00").toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+const formatter = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+const date = (d) => formatter.format(new Date(d + "T12:00:00"));
 const glows = new Map();
 function glow(color) {
   if (!glows.has(color)) {
-    const c = document.createElement("canvas");
+    const c =
+      typeof document === "undefined"
+        ? new OffscreenCanvas(128, 128)
+        : document.createElement("canvas");
     c.width = c.height = 128;
     const g = c.getContext("2d"),
       r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -225,7 +228,6 @@ function fadingTrails(g: CanvasRenderingContext2D, s, o, time, frame, palette) {
   g.restore();
 }
 export function camera(canvas, s, o, time, view = { x: 0, y: 0, z: 1 }) {
-  const g: CanvasRenderingContext2D = canvas.getContext("2d", { alpha: false });
   const W = canvas.width,
     H = canvas.height,
     U = Math.min(W, (H * 9) / 16) / 405;
@@ -325,9 +327,43 @@ export function camera(canvas, s, o, time, view = { x: 0, y: 0, z: 1 }) {
     pts,
   };
 }
-export function draw(canvas, s, map, o, time, view?, preview = false) {
+// Cache bounds of contiguous route sections. Cull only complete sections,
+// keeping the original full-resolution vector strokes and their draw order.
+const blockSize = 64;
+function routeBounds(pts) {
+  const blocks = [];
+  for (let i = 1; i < pts.length; i += blockSize) {
+    const end = Math.min(i + blockSize, pts.length);
+    let left = Infinity,
+      right = -Infinity,
+      top = Infinity,
+      bottom = -Infinity,
+      latest = -Infinity;
+    for (let j = i - 1; j < end; j++) {
+      const { x, y, calendarDay } = pts[j];
+      left = Math.min(x, left);
+      right = Math.max(x, right);
+      top = Math.min(y, top);
+      bottom = Math.max(y, bottom);
+      latest = Math.max(latest, calendarDay);
+    }
+    blocks.push({ left, right, top, bottom, latest, end });
+  }
+  return blocks;
+}
+const bounds = new WeakMap<object, ReturnType<typeof routeBounds>>();
+export function draw(
+  canvas,
+  s,
+  map,
+  o,
+  time,
+  view?,
+  preview = false,
+  frame = camera(canvas, s, o, time, view),
+) {
   const g: CanvasRenderingContext2D = canvas.getContext("2d", { alpha: false });
-  const frame = camera(canvas, s, o, time, view);
+
   const { W, H, U, t, progress, target, lo, p, x, y, end, scale, X, Y, pts } =
     frame;
   g.imageSmoothingQuality = preview ? "low" : "high";
@@ -369,7 +405,9 @@ export function draw(canvas, s, map, o, time, view?, preview = false) {
     ? historyLayer(canvas, g, frame, o, palette, glow)
     : null;
   const paths = Array.from({ length: palette.length * 2 }, () => new Path2D());
-  const segments: number[] = [];
+  // Bin segments by screen row, including the label fade radius.
+  const row = (y) => Math.floor(y / (64 * U));
+  const rows: number[][] = [];
   const recent = new Path2D();
   const seen = new Set();
   g.globalCompositeOperation = "lighter";
@@ -379,7 +417,23 @@ export function draw(canvas, s, map, o, time, view?, preview = false) {
     first = Math.max(1, lo);
     while (first > 1 && target - pts[first - 2].km < s.km * 0.003) first--;
   }
+  if (!preview && !bounds.has(pts)) bounds.set(pts, routeBounds(pts));
+  const blocks = preview ? null : bounds.get(pts);
   for (let i = first; i <= lo; i++) {
+    if (blocks && (i - 1) % blockSize === 0) {
+      const b = blocks[(i - 1) / blockSize];
+      if (
+        b.end <= lo &&
+        (b.latest < frame.trailStart ||
+          X(b.right) < 0 ||
+          X(b.left) > W ||
+          Y(b.bottom) < 0 ||
+          Y(b.top) > H)
+      ) {
+        i = b.end - 1;
+        continue;
+      }
+    }
     const r = pts[i],
       q = pts[i - 1];
     if (r.cut || !inTrail(r.calendarDay, frame.trailStart, p.calendarDay))
@@ -405,7 +459,11 @@ export function draw(canvas, s, map, o, time, view?, preview = false) {
       path = paths[ci * 2 + Number(r.dash)];
     path.moveTo(j, l);
     path.lineTo(u, v);
-    if (o.labels) segments.push(j, l, u - j, v - l);
+    if (o.labels) {
+      const last = row(Math.min(H, Math.max(l, v) + 19 * U));
+      for (let k = row(Math.max(0, Math.min(l, v) - 19 * U)); k <= last; k++)
+        (rows[k] ??= []).push(j, l, u - j, v - l);
+    }
     if (target - q.km < s.km * 0.003) {
       recent.moveTo(j, l);
       recent.lineTo(u, v);
@@ -512,6 +570,7 @@ export function draw(canvas, s, map, o, time, view?, preview = false) {
       )
         continue;
       // Distance to the nearest already-drawn segment in screen space.
+      const segments = rows[row(v)] || [];
       let nearest = nearestHistory?.(u, v) ?? Infinity;
       for (let i = 0; i < segments.length; i += 4) {
         const dx = segments[i + 2],
