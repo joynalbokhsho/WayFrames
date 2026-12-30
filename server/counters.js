@@ -1,5 +1,5 @@
 import { Redis } from "ioredis";
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 
 let connection;
 function database() {
@@ -30,20 +30,65 @@ export function periods(now, timeZone) {
   return [day, monday.toISOString().slice(0, 10)];
 }
 
-// Limit writes and deduplicate completed exports atomically on standalone Redis.
-const update = `
-local requests=redis.call('INCR',KEYS[5])
-if requests==1 then redis.call('EXPIRE',KEYS[5],60) end
-if requests>tonumber(ARGV[3]) then return 0 end
-if ARGV[1]=='visit' then
- for i=1,3 do redis.call('PFADD',KEYS[i],ARGV[2]) end
- redis.call('EXPIRE',KEYS[1],172800)
- redis.call('EXPIRE',KEYS[2],1209600)
-elseif redis.call('SET',KEYS[6],'1','NX','EX',604800) then
+// Run the conversion and each visit in one Redis script. Never overwrite
+// the original sketch: it is the only evidence of pre-migration visitors.
+const counters = `
+local action=ARGV[1]
+if action~='stats' then
+ local requests=redis.call('INCR',KEYS[5])
+ if requests==1 then redis.call('EXPIRE',KEYS[5],60) end
+ if requests>tonumber(ARGV[3]) then return false end
+end
+
+local result={}
+for i=1,3 do
+ local key=KEYS[i]
+ local legacy=key..':legacy-hll'
+ local members=key..':seen'
+ local value=redis.pcall('GET',key)
+ if value and (type(value)~='string' or not string.match(value,'^%d+$')) then
+  redis.call('PFCOUNT',key) -- validate before moving any existing value
+  if redis.call('RENAMENX',key,legacy)==0 then
+   return redis.error_reply('Conflicting visitor archives')
+  end
+  value=false
+ end
+ if not value and redis.call('EXISTS',legacy)==1 then
+  local ttl=redis.call('PTTL',legacy)
+  value=redis.call('PFCOUNT',legacy)
+  redis.call('SET',key,value)
+  if ttl>=0 then redis.call('PEXPIRE',key,math.max(ttl,1)) end
+ end
+ if action=='visit' then
+  local id=ARGV[2]
+  if redis.call('SISMEMBER',members,id)==0 then
+   local fresh=1
+   if redis.call('EXISTS',legacy)==1 then
+    -- A known ID can never change the original HLL. Probe a temporary
+    -- copy so new arrivals do not increase the legacy collision rate.
+    local probe=legacy..':probe:'..ARGV[4]
+    redis.call('PFMERGE',probe,legacy)
+    fresh=redis.call('PFADD',probe,id)
+    redis.call('DEL',probe)
+   end
+   if redis.call('SADD',members,id)==1 and fresh==1 then
+    value=redis.call('INCR',key)
+   end
+  end
+  if i<3 then
+   local seconds=i==1 and 172800 or 1209600
+   redis.call('EXPIRE',key,seconds)
+   redis.call('EXPIRE',members,seconds)
+   redis.call('EXPIRE',legacy,seconds)
+  end
+ end
+ result[i]=tonumber(value) or 0
+end
+if action=='render' and redis.call('SET',KEYS[6],'1','NX','EX',604800) then
  redis.call('INCR',KEYS[4])
 end
-return 1`;
-
+result[4]=tonumber(redis.call('GET',KEYS[4])) or 0
+return result`;
 export function endpoint(action) {
   return async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
@@ -66,13 +111,15 @@ export function endpoint(action) {
         "visitors:total",
         "renders:total",
       ].map((k) => "wayframe:" + k);
+      let id = "",
+        bucket = "";
       if (!read) {
         if (
           req.headers.origin !== "https://" + req.headers.host ||
           !req.headers["content-type"]?.startsWith("application/json")
         )
           return res.status(403).end();
-        const id = req.body?.id;
+        id = req.body?.id;
         if (
           typeof id !== "string" ||
           !/^([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.test(
@@ -81,28 +128,24 @@ export function endpoint(action) {
         )
           return res.status(400).end();
         const ip = req.headers["x-real-ip"] || req.socket.remoteAddress;
-        const bucket = createHmac("sha256", process.env.REDIS_URL)
+        bucket = createHmac("sha256", process.env.REDIS_URL)
           .update(day + ip)
           .digest("hex");
-        const ok = await database().eval(
-          update,
-          6,
-          ...keys,
-          "wayframe:limit:" + action + ":" + bucket,
-          "wayframe:render:" + id,
-          action,
-          id,
-          action === "visit" ? 120 : 30,
-        );
-        if (!ok) return res.status(429).end();
       }
-      const db = database();
-      const [today, weekly, total, renders] = await Promise.all([
-        db.pfcount(keys[0]),
-        db.pfcount(keys[1]),
-        db.pfcount(keys[2]),
-        db.get(keys[3]),
-      ]);
+      const counts = await database().eval(
+        counters,
+        6,
+        ...keys,
+        "wayframe:limit:" + action + ":" + bucket,
+        "wayframe:render:" + id,
+        action,
+        id,
+        action === "visit" ? 120 : 30,
+        randomUUID(),
+      );
+      if (!counts) return res.status(429).end();
+      const [today, weekly, total, renders] = counts;
+      res.setHeader("X-Wayframe-Counters", "integer-v1");
       if (read)
         res.setHeader("Cache-Control", "public, max-age=0, s-maxage=15");
       return res
