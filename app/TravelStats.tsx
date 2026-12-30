@@ -137,8 +137,10 @@ export const TravelStats = React.memo(function TravelStats({
                 onClick={() => select(m)}
                 onFocus={() => select(m)}
               >
-                <span>{distance(km)}</span>
-                <i style={{ height: Math.max(1, (km / peakMonth[1]) * 128) }} />
+                <span className="month-column">
+                  <i style={{ height: Math.max(1, (km / peakMonth[1]) * 128) }} />
+                  <span>{distance(km)}</span>
+                </span>
                 {month(m).slice(0, 3)}
                 {months[0][0].slice(0, 4) !== months.at(-1)[0].slice(0, 4) &&
                   " ’" + m.slice(2, 4)}
