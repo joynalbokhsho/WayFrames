@@ -276,8 +276,8 @@ export function camera(canvas, s, o, time, view = { x: 0, y: 0, z: 1 }) {
   const reveal = o.camera === "Overview" ? 1 : ease(clamp((t - 0.65) / 1.65));
   const openingWidth = Math.min(followWidth, 1080 / (256 * 2 ** 14));
   const width = mix(openingWidth, followWidth, reveal) / view.z;
-  let scale = W / width;
-  let cx = mix(
+  const scale = W / width;
+  const cx = mix(
     x,
     mix(
       follow((c) => c.x),
@@ -286,7 +286,7 @@ export function camera(canvas, s, o, time, view = { x: 0, y: 0, z: 1 }) {
     ),
     reveal,
   );
-  let cy = mix(
+  const cy = mix(
     y,
     mix(
       follow((c) => c.y),
@@ -295,19 +295,6 @@ export function camera(canvas, s, o, time, view = { x: 0, y: 0, z: 1 }) {
     ),
     reveal,
   );
-  // Demo only. Ease the marker toward screen center independently of zoom
-  // so an off-center stop cannot slide out of frame during the approach.
-  if (o.closeups) {
-    for (const stop of o.closeups) {
-      const span = Math.min(0.115, progress < stop ? stop : 1 - stop);
-      const amount = ease(clamp((1 - Math.abs(progress - stop) / span) * 1.15));
-      if (!amount) continue;
-      const zoom = 5 ** amount;
-      cx = mix(x, cx, (1 - amount) / zoom);
-      cy = mix(y, cy, (1 - amount) / zoom);
-      scale *= zoom;
-    }
-  }
   const custom = o.camera === "Custom";
   const anchored = custom || o.camera === "Centered";
   const anchorX = custom ? o.pointX / 100 : 0.5;

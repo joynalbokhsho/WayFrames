@@ -161,73 +161,32 @@ export function story(rows: Fix[]) {
   });
   return { pts, km, days, full, cameras: smooth, skipped, active };
 }
-// Illustrative Bangladesh tour, independent of imported location history.
 export function demo() {
   const stops = [
-    [90.41, 23.81],
-    [90.28, 23.96],
-    [90.08, 24.12],
-    [89.92, 24.25],
-    [89.75, 24.4],
-    [89.54, 24.44],
-    [89.37, 24.85],
-    [89.24, 25.33],
-    [89.25, 25.75], // Rangpur
-    [88.63, 25.63],
-    [88.89, 25.1],
-    [88.93, 24.8],
-    [88.6, 24.37], // Rajshahi
-    [88.99, 24.4],
-    [89.06, 24.14],
-    [89.12, 23.91],
-    [89.18, 23.54],
-    [89.21, 23.17],
-    [89.45, 23.01],
-    [89.55, 22.82], // Khulna
-    [89.78, 22.66],
-    [89.98, 22.59],
-    [90.18, 22.65],
-    [90.35, 22.7],
-    [90.23, 23.02],
-    [90.18, 23.34],
-    [90.29, 23.51],
-    [90.41, 23.81],
-    [90.72, 23.91],
-    [90.98, 24.05],
-    [91.32, 24.14],
-    [91.52, 24.39],
-    [91.66, 24.64],
-    [91.87, 24.89], // Sylhet
-    [91.78, 24.48],
-    [91.73, 24.31],
-    [91.39, 24.06],
-    [91.1, 23.96],
-    [91.12, 23.65],
-    [91.18, 23.46],
-    [91.28, 23.18],
-    [91.4, 23.02],
-    [91.67, 22.62],
-    [91.82, 22.36], // Chattogram
-    [92.01, 22.24],
-    [92.07, 21.96],
-    [92.04, 21.76],
-    [91.98, 21.43], // Cox's Bazar
+    [-9.14, 38.71],
+    [-9.21, 38.69],
+    [-9.42, 38.7],
+    [-9.39, 38.8],
+    [-9.15, 38.76],
+    [-9.09, 38.77],
+    [-9.14, 38.71],
+    [-8.89, 38.52],
+    [-9.1, 38.44],
+    [-9.14, 38.71],
   ];
-  return stops.slice(1).flatMap((end, j) => {
-    const start = stops[j];
-    return Array.from({ length: 32 }, (_, i) => {
-      const k = (i + 1) / 32;
-      const t = Date.UTC(2026, 3, 1, 6, (j * 32 + i) * 3);
-      const at = (n: number) =>
-        start[n] +
-        (end[n] - start[n]) * k +
-        0.012 * Math.sin(Math.PI * k) * Math.sin(7 * k + j + n);
-      return {
-        lon: at(0),
-        lat: at(1),
-        t,
-        date: new Date(t).toISOString().slice(0, 10),
-      };
-    });
+  return Array.from({ length: 900 }, (_, i) => {
+    const j = Math.floor(i / 100),
+      k = (i % 100) / 100,
+      t = Date.UTC(2026, 3, j + 1, 0, i % 100);
+    const at = (n) =>
+      stops[j][n] * (1 - k) +
+      stops[j + 1][n] * k +
+      0.002 * Math.sin(i * 0.35 + n);
+    return {
+      lon: at(0),
+      lat: at(1),
+      t,
+      date: new Date(t).toISOString().slice(0, 10),
+    };
   });
 }
