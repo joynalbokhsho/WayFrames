@@ -174,6 +174,7 @@ async function live(id = "", code = "ZZ") {
 
 export function endpoint(action) {
   return async (req, res) => {
+    res.setHeader("X-Robots-Tag", "noindex");
     res.setHeader("Cache-Control", "no-store");
     const read = action === "stats" || action === "realtime";
     if (req.method !== (read ? "GET" : "POST")) return res.status(405).end();

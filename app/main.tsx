@@ -570,7 +570,7 @@ function App() {
           {!rows ? (
             <>
               <div className="eyebrow">
-                GOOGLE TIMELINE &nbsp; / &nbsp; FILM STUDIO
+                GOOGLE MAPS TIMELINE &nbsp; / &nbsp; VIDEO MAKER
               </div>
               <h1 className="hero-title">
                 <span>Every mile,</span>
