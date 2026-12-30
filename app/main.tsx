@@ -1118,24 +1118,15 @@ function App() {
       <footer>
         <div className="footer-credit">
           <span>© {new Date().getFullYear()} WayFrames by Joynal Bokhsho</span>
-          <nav className="social-links" aria-label="Project and social links">
-            <a href="https://github.com/joynalbokhsho/WayFrames" target="_blank" rel="noopener noreferrer"
-              aria-label="WayFrames on GitHub" title="WayFrames on GitHub">
-              <svg width="21" height="21" aria-hidden="true">
-                <use href="/social.svg#github" />
-              </svg>
+          <nav aria-label="Project and social links">
+            <a href="https://github.com/joynalbokhsho/WayFrames" target="_blank" rel="noopener noreferrer">
+              GitHub repository
             </a>
-            <a href="https://facebook.com/joynal.official" target="_blank" rel="noopener noreferrer"
-              aria-label="Joynal on Facebook" title="Joynal on Facebook">
-              <svg width="21" height="21" aria-hidden="true">
-                <use href="/social.svg#facebook" />
-              </svg>
+            <a href="https://facebook.com/joynal.official" target="_blank" rel="noopener noreferrer">
+              Facebook
             </a>
-            <a href="https://instagram.com/jo_jo.503" target="_blank" rel="noopener noreferrer"
-              aria-label="Joynal on Instagram" title="Joynal on Instagram">
-              <svg width="21" height="21" aria-hidden="true">
-                <use href="/social.svg#instagram" />
-              </svg>
+            <a href="https://instagram.com/jo_jo.503" target="_blank" rel="noopener noreferrer">
+              Instagram
             </a>
           </nav>
           <nav aria-label="Legal">
