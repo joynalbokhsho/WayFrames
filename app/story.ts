@@ -127,39 +127,11 @@ export function story(rows: Fix[]) {
           : group[0].day % 6;
     for (const p of group) {
       p.day = color;
-      p.box = box;
     }
   }
   const full = bounds(pts);
 
-  const cameras = [];
-  let i = 0;
-  for (let n = 0; n <= 200; n++) {
-    const target = (km * n) / 200;
-    while (i < pts.length - 1 && pts[i].km < target) i++;
-    let a = i,
-      b = i;
-    const reach = Math.min(km * 0.045, Math.max(5, km * 0.014));
-    while (a > 0 && pts[a].km > target - reach) a--;
-    while (b < pts.length - 1 && pts[b].km < target + reach) b++;
-    const local = bounds(pts.slice(a, b + 1)),
-      day = pts[i].box;
-    const box =
-      day.h > 0.002 && day.h > day.w * 1.4
-        ? { ...day, w: day.w * 1.3, h: day.h * 1.7 }
-        : local;
-    cameras.push({
-      ...box,
-      x: box.x * 0.6 + pts[i].x * 0.4,
-      y: box.y * 0.6 + pts[i].y * 0.4,
-    });
-  }
-  const smooth = cameras.map((_, i) => {
-    const a = cameras.slice(Math.max(0, i - 4), i + 5);
-    const avg = (k) => a.reduce((sum, v) => sum + v[k], 0) / a.length;
-    return { x: avg("x"), y: avg("y"), w: avg("w"), h: avg("h") };
-  });
-  return { pts, km, days, full, cameras: smooth, skipped, active };
+  return { pts, km, days, full, skipped, active };
 }
 export function demo() {
   const stops = [

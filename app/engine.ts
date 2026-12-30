@@ -136,7 +136,8 @@ export async function run(job, progress, signal) {
       // At the end the map, routes and counters are stationary. Keep submitting
       // every frame, redrawing through any smoke or social overlay animation.
       const stationary =
-        frame.t >= (o.outro && o.handle.trim() ? 38 : 36.6) &&
+        frame.end === 1 &&
+        (!(o.outro && o.handle.trim()) || frame.t >= 38) &&
         (!Number.isFinite(frame.trailStart) || frame.t > 38.36);
       if (!held) draw(canvas, s, map, o, i / count, undefined, false, frame);
       held = stationary;

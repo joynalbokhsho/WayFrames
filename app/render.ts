@@ -227,14 +227,10 @@ function fadingTrails(g: CanvasRenderingContext2D, s, o, time, frame, palette) {
   }
   g.restore();
 }
-export function camera(canvas, s, o, time, view = { x: 0, y: 0, z: 1 }) {
-  const W = canvas.width,
-    H = canvas.height,
-    U = Math.min(W, (H * 9) / 16) / 405;
-  const { pts, cameras, full } = s;
-  const t = time * 40,
-    progress = o.pace === "Reference" ? pace(t) : clamp((t - 0.85) / 34.9),
-    target = progress * s.km;
+function travelProgress(t, mode) {
+  return mode === "Reference" ? pace(t) : clamp((t - 0.85) / 34.9);
+}
+function pointAt(pts, target) {
   let lo = 0,
     hi = pts.length - 1;
   while (lo < hi) {
@@ -247,53 +243,98 @@ export function camera(canvas, s, o, time, view = { x: 0, y: 0, z: 1 }) {
     f = clamp((target - prev.km) / (p.km - prev.km || 1));
   const x = mix(prev.x, p.x, f),
     y = mix(prev.y, p.y, f);
-  // Uniform cubic B-spline keeps camera velocity continuous across samples.
-  const n = Math.min(199, Math.floor(progress * 200)),
-    k = progress * 200 - n;
-  const weights = [
-    (1 - k) ** 3,
-    4 - 6 * k * k + 3 * k ** 3,
-    1 + 3 * k + 3 * k * k - 3 * k ** 3,
-    k ** 3,
-  ];
-  const follow = (fn) =>
-    weights.reduce(
-      (sum, w, i) => sum + (w * fn(cameras[clamp(n + i - 1, 0, 200)])) / 6,
-      0,
-    );
-  const end = ease(clamp((t - 34) / 2.6)),
-    wide = o.camera === "Overview" ? 1 : end;
-  const size = (c) => Math.max(c.w * 1.38, ((c.h * W) / H) * 1.59, 0.00055);
-  const followWidth = Math.exp(
-    mix(
-      follow((c) => Math.log(size(c))),
-      Math.log(size(full)),
-      wide,
-    ),
-  );
-  // Hold on the first fix, then pull back while tracking the departing marker.
-  // At 1080p the opening spans just over four level-14 satellite tiles.
-  const reveal = o.camera === "Overview" ? 1 : ease(clamp((t - 0.65) / 1.65));
-  const openingWidth = Math.min(followWidth, 1080 / (256 * 2 ** 14));
-  const width = mix(openingWidth, followWidth, reveal) / view.z;
+
+  return { lo, p, x, y };
+}
+
+type ViewSample = { x: number; y: number; width: number };
+const tracks = new WeakMap<object, Map<string, ViewSample[]>>();
+// Build a deterministic camera track on a fixed clock, independent of render
+// FPS and seek order. Every sample sees only the path drawn up to that tick.
+function trackingView(s, mode, aspect, t) {
+  let cache = tracks.get(s);
+  if (!cache) {
+    cache = new Map();
+    tracks.set(s, cache);
+  }
+  const key = mode + ":" + aspect;
+  let track = cache.get(key);
+  const hz = 40;
+  if (!track) {
+    track = [];
+    const history = [];
+    const opening = 1080 / (256 * 2 ** 14);
+    let logWidth = Math.log(opening),
+      velocity = 0;
+    let cx = s.pts[0].x,
+      cy = s.pts[0].y;
+    for (let i = 0; i <= 40 * hz; i++) {
+      const target = travelProgress(i / hz, mode) * s.km;
+      const point = pointAt(s.pts, target);
+      history.push(point);
+      // Fade older positions out of the framing calculation instead of
+      // dropping a distant extremum from the viewport in a single frame.
+      let span = 0;
+      for (let j = 0; j <= Math.min(i, 4 * hz); j++) {
+        const q = history[i - j];
+        const weight = 1 - ease(clamp((j / hz - 1.6) / 2.4));
+        span = Math.max(
+          span,
+          weight * Math.hypot(point.x - q.x, (point.y - q.y) * aspect),
+        );
+      }
+      const desired = Math.log(Math.hypot(opening, span * 1.55));
+      // Damped response in log space bounds the zoom ratio per tick.
+      velocity +=
+        0.2 * (clamp((desired - logWidth) * 0.075, -0.033, 0.045) - velocity);
+      logWidth += velocity;
+      cx += (point.x - cx) * 0.12;
+      cy += (point.y - cy) * 0.12;
+      track.push({ x: cx, y: cy, width: Math.exp(logWidth) });
+    }
+    cache.set(key, track);
+  }
+  // Interpolate between completed ticks only, never the next sample.
+  const tick = clamp(t * hz, 0, track.length - 1);
+  const i = Math.floor(tick),
+    a = track[Math.max(0, i - 1)],
+    b = track[i],
+    f = tick - i;
+  return {
+    x: mix(a.x, b.x, f),
+    y: mix(a.y, b.y, f),
+    width: mix(a.width, b.width, f),
+  };
+}
+export function camera(canvas, s, o, time, view = { x: 0, y: 0, z: 1 }) {
+  const W = canvas.width,
+    H = canvas.height,
+    U = Math.min(W, (H * 9) / 16) / 405;
+  const { pts, full } = s;
+  const t = time * 40,
+    progress = travelProgress(t, o.pace),
+    target = progress * s.km;
+  const { lo, p, x, y } = pointAt(pts, target);
+  const overview = o.camera === "Overview";
+  const end = ease(clamp((t - 35.75) / 1.75));
+  const wide = overview ? 1 : end;
+  const fullWidth = Math.max(full.w * 1.38, ((full.h * W) / H) * 1.59, 0.00055);
+  const follow = overview
+    ? { ...full, width: fullWidth }
+    : trackingView(s, o.pace, W / H, t);
+  const width =
+    Math.exp(mix(Math.log(follow.width), Math.log(fullWidth), wide)) / view.z;
   const scale = W / width;
-  const cx = mix(
-    x,
-    mix(
-      follow((c) => c.x),
-      full.x,
-      wide,
-    ),
-    reveal,
-  );
+  // Soft limits keep the marker visible while the smoothed center catches up.
+  const leash = (delta, limit) => limit * Math.tanh(delta / limit);
+  // Blend screen offsets, so a distant overview center cannot pull the
+  // marker outside the frame while the final zoom is still close.
+  const blend = (wide * width * view.z) / fullWidth;
+  const cx = mix(x + leash(follow.x - x, follow.width * 0.29), full.x, blend);
   const cy = mix(
-    y,
-    mix(
-      follow((c) => c.y),
-      full.y,
-      wide,
-    ),
-    reveal,
+    y + leash(follow.y - y, ((follow.width * H) / W) * 0.22),
+    full.y,
+    blend,
   );
   const custom = o.camera === "Custom";
   const anchored = custom || o.camera === "Centered";
