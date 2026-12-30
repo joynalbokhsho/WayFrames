@@ -1,3 +1,4 @@
+import { Insights } from "./TravelInsights";
 import { TravelStats } from "./TravelStats";
 import { PublicStats, recordRender } from "./PublicStats";
 import { TimelineGuide } from "./TimelineGuide";
@@ -39,6 +40,10 @@ const sample = demo(),
     miles: false,
     outro: true,
     music: true,
+    placeOverlay: false,
+    travelOverlay: false,
+    milestones: false,
+    recap: false,
     volume: 65,
     from: "",
     to: "",
@@ -156,23 +161,22 @@ function App() {
         .reverse(),
     [rows],
   );
+  const periodRows = useMemo(() => {
+    if (!rows) return sample;
+    if (o.year === "All time") return rows;
+    return rows.filter((p) =>
+      o.year === "Custom"
+        ? p.date >= o.from && p.date <= o.to
+        : p.date.startsWith(o.year),
+    );
+  }, [rows, o.year, o.from, o.to]);
   const s = useMemo(() => {
     try {
-      return story(
-        !rows
-          ? sample
-          : rows.filter(
-              (p) =>
-                o.year === "All time" ||
-                (o.year === "Custom"
-                  ? p.date >= o.from && p.date <= o.to
-                  : p.date.startsWith(o.year)),
-            ),
-      );
+      return story(periodRows);
     } catch {
       return null;
     }
-  }, [rows, o.year, o.from, o.to]);
+  }, [periodRows]);
 
   const player = useRef<HTMLAudioElement>(null);
   useEffect(() => {
@@ -303,9 +307,37 @@ function App() {
       finish();
       msg("Could not open this export. Try a smaller file.");
     };
-    w.onmessage = ({ data }) => {
+    w.onmessage = async ({ data }) => {
+      if (data.error) {
+        finish();
+        return msg(data.error);
+      }
+      try {
+        const geo = new Worker(new URL("./geography.ts", import.meta.url), {
+          type: "module",
+        });
+        try {
+          const places = await new Promise<any[]>((resolve, reject) => {
+            const timer = setTimeout(() => reject(Error()), 30000);
+            geo.onmessage = (e) => {
+              clearTimeout(timer);
+              resolve(e.data);
+            };
+            geo.onerror = () => {
+              clearTimeout(timer);
+              reject(Error());
+            };
+            geo.postMessage(data.map((p) => [p.lat, p.lon]));
+          });
+          if (!places) throw Error();
+          data.forEach((p, i) => (p.place = places[i]));
+        } finally {
+          geo.terminate();
+        }
+      } catch {
+        msg("Place estimates unavailable. You can still use the editor.");
+      }
       finish();
-      if (data.error) return msg(data.error);
       const dates = data.map((r) => r.date).sort(),
         year = dates.at(-1).slice(0, 4);
       set({
@@ -566,6 +598,21 @@ function App() {
                     "4:5",
                   ])}
                 </div>
+                <details>
+                  <summary>Video insights</summary>
+                  <small>
+                    Optional overlays appear in your video. Review nearby places
+                    before sharing.
+                  </small>
+                  {rows[0]?.place &&
+                    check(
+                      "placeOverlay",
+                      "Nearby city, country and place counts",
+                    )}
+                  {check("travelOverlay", "Transport icon and activity")}
+                  {check("milestones", "Distance milestones")}
+                  {check("recap", "Final travel summary")}
+                </details>
                 {check("music", "Background music · Horizon")}
                 {o.music && (
                   <label>
@@ -873,11 +920,23 @@ function App() {
       </main>
       {rows && s && (
         <TravelStats
-          key={o.year + o.from + o.to}
+          key={`stats-${o.year}-${o.from}-${o.to}`}
           journey={s}
           miles={o.miles}
           disabled={pct >= 0}
           onJump={showTravelDay}
+        />
+      )}
+      {rows && s && (
+        <Insights
+          key={`insights-${o.year}-${o.from}-${o.to}`}
+          rows={periodRows}
+          history={rows}
+          s={s}
+          map={map}
+          miles={o.miles}
+          jump={showTravelDay}
+          disabled={pct >= 0}
         />
       )}
       <PublicStats />

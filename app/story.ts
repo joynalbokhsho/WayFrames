@@ -3,7 +3,15 @@ export const project = (lat: number, lon: number) => ({
   x: lon / 360 + 0.5,
   y: 0.5 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / (2 * Math.PI),
 });
-type Fix = { lat: number; lon: number; date: string; t: number };
+type Fix = {
+  mode?: string;
+  modeStart?: number;
+  place?: any;
+  lat: number;
+  lon: number;
+  date: string;
+  t: number;
+};
 // Count recorded calendar dates, including days with no movement.
 export function trailStart(day: number, history: string) {
   if (history === "Current day") return day;
@@ -24,6 +32,9 @@ function measure(rows: Fix[], noise: number) {
     const { lat, lon, date, t } = r;
     const p = {
       ...project(lat, lon),
+      mode: r.mode,
+      modeStart: r.modeStart,
+      place: r.place,
       lat,
       lon,
       t,
@@ -128,6 +139,21 @@ export function story(rows: Fix[]) {
     for (const p of group) {
       p.day = color;
     }
+  }
+  const cities = new Set(),
+    districts = new Set(),
+    countries = new Set();
+  for (const p of pts) {
+    const place = p.place;
+    if (place?.city)
+      cities.add(
+        [place.city, place.district, place.code].filter(Boolean).join(", "),
+      );
+    if (place?.district) districts.add(place.district + place.code);
+    if (place?.country) countries.add(place.country);
+    p.cityCount = cities.size;
+    p.districtCount = districts.size;
+    p.countryCount = countries.size;
   }
   const full = bounds(pts);
 

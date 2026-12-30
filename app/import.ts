@@ -1,4 +1,11 @@
-type Point = { lat: number; lon: number; t: number; date: string };
+type Point = {
+  mode?: string;
+  modeStart?: number;
+  lat: number;
+  lon: number;
+  t: number;
+  date: string;
+};
 self.onmessage = async ({ data }) => {
   try {
     const points: Point[] = [];
@@ -25,6 +32,21 @@ self.onmessage = async ({ data }) => {
       for (const p of j.locations || []) add(p, p.timestamp || p.timestampMs);
       const rows =
         j.semanticSegments || j.timelineObjects || (Array.isArray(j) ? j : []);
+      const intervals = rows
+        .flatMap((segment) => {
+          const a = segment.activitySegment || segment.activity;
+          if (!a) return [];
+          const start = Date.parse(
+              a.duration?.startTimestamp || segment.startTime,
+            ),
+            end = Date.parse(a.duration?.endTimestamp || segment.endTime);
+          const mode = a.activityType || a.topCandidate?.type;
+          return mode && Number.isFinite(start) && end > start
+            ? [{ start, end, mode }]
+            : [];
+        })
+        .sort((a, b) => a.start - b.start);
+      const first = points.length;
       const paths = rows.some((s) => s.timelinePath?.length);
       for (const s of rows) {
         for (const p of s.timelinePath || [])
@@ -44,6 +66,18 @@ self.onmessage = async ({ data }) => {
           for (const p of a.simplifiedRawPath?.points || [])
             add(p, p.timestamp);
           add(a.endLocation || a.end, a.duration?.endTimestamp || s.endTime);
+        }
+      }
+      // Match recorded activities only to points in their own file and time range.
+      if (intervals.length) {
+        let k = 0;
+        for (const p of points.slice(first).sort((a, b) => a.t - b.t)) {
+          while (k < intervals.length && intervals[k].end < p.t) k++;
+          const a = intervals[k];
+          if (a && p.t >= a.start) {
+            p.mode = a.mode;
+            p.modeStart = a.start;
+          }
         }
       }
     }

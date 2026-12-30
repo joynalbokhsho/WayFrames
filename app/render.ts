@@ -1,3 +1,4 @@
+import { modeName } from "./insights";
 import { historyLayer } from "./preview";
 import { clamp, counterDistance, trailStart, inTrail } from "./story";
 
@@ -16,7 +17,7 @@ function websiteCredit() {
     return "";
   }
 }
-const website = websiteCredit();
+export const website = websiteCredit();
 // Glow gradients append two hex digits for opacity, so use six-digit RGB.
 const routeColors: Record<string, string> = {
   Lime: "#00ff00",
@@ -650,6 +651,84 @@ export function draw(
     11,
     500,
   );
+  const now = target < p.km ? pts[Math.max(0, lo - 1)] : p;
+  if (!summary) {
+    const lines = [];
+    if (o.placeOverlay) {
+      lines.push(
+        [now.place?.city, now.place?.country].filter(Boolean).join(" · "),
+      );
+      lines.push(
+        now.cityCount + " towns & cities · " + now.districtCount + " districts",
+      );
+    }
+    if (o.travelOverlay) {
+      const activity = modeName(p.mode);
+      if (activity !== "Unclassified")
+        lines.push(
+          ({
+            Walking: "🚶",
+            Car: "🚗",
+            Motorcycle: "🏍",
+            Train: "🚆",
+            Bus: "🚌",
+            Cycling: "🚲",
+            Flight: "✈",
+            Subway: "🚇",
+          }[activity] || "➜") +
+            " " +
+            activity,
+        );
+    }
+    lines
+      .filter(Boolean)
+      .reverse()
+      .forEach((line, i) =>
+        text(line, W / 2, H * (0.823 - i * 0.035), 11, 700),
+      );
+    if (o.milestones) {
+      const value = target * (o.miles ? 0.621371 : 1),
+        total = s.km * (o.miles ? 0.621371 : 1),
+        step = total >= 5000 ? 1000 : total >= 500 ? 100 : 10;
+      const milestone = Math.floor(value / step) * step,
+        phase = (value - milestone) / step;
+      if (milestone && phase < 0.45)
+        text(
+          "✦ " +
+            milestone.toLocaleString("en-US") +
+            (o.miles ? " mi" : " km") +
+            " reached",
+          W / 2,
+          H * 0.307,
+          15,
+          780,
+          "center",
+          Math.sin((Math.PI * phase) / 0.45),
+        );
+    }
+  } else if (o.recap && !(o.handle.trim() && o.outro && t > 37.35)) {
+    g.fillStyle = "#071b17df";
+    g.fillRect(0, H * 0.38, W, H * 0.24);
+    text("JOURNEY SUMMARY", W / 2, H * 0.44, 13, 750);
+    text(
+      dist(s.km) + " · " + s.active + " active days",
+      W / 2,
+      H * 0.505,
+      18,
+      750,
+    );
+    text(
+      now.cityCount
+        ? now.cityCount +
+            " cities & towns · " +
+            now.countryCount +
+            (now.countryCount === 1 ? " country" : " countries")
+        : s.days.size + " recorded days",
+      W / 2,
+      H * 0.565,
+      13,
+    );
+  }
   const handle = o.handle.trim().replace(/^@/, "");
   function instagram(u, v, r) {
     g.save();
