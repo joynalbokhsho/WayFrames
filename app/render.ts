@@ -266,6 +266,8 @@ function trackingView(s, mode, aspect, t) {
     const opening = 1080 / (256 * 2 ** 14);
     let logWidth = Math.log(opening),
       velocity = 0;
+    let dx = 0,
+      dy = 0;
     let cx = s.pts[0].x,
       cy = s.pts[0].y;
     for (let i = 0; i <= 40 * hz; i++) {
@@ -283,13 +285,32 @@ function trackingView(s, mode, aspect, t) {
           weight * Math.hypot(point.x - q.x, (point.y - q.y) * aspect),
         );
       }
-      const desired = Math.log(Math.hypot(opening, span * 1.55));
+      const desired = Math.log(Math.hypot(opening, span * 1.95));
       // Damped response in log space bounds the zoom ratio per tick.
       velocity +=
-        0.2 * (clamp((desired - logWidth) * 0.075, -0.033, 0.045) - velocity);
+        0.16 * (clamp((desired - logWidth) * 0.05, -0.012, 0.045) - velocity);
       logWidth += velocity;
-      cx += (point.x - cx) * 0.12;
-      cy += (point.y - cy) * 0.12;
+      // Critically damped pan with a quiet zone for local GPS jitter.
+      const width = Math.exp(logWidth);
+      const move = (error, limit, v) => {
+        const distance = Math.abs(error) / limit;
+        const gain = 0.009 + 0.055 * ease(clamp((distance - 0.04) / 0.32));
+        return (1 - Math.sqrt(gain)) ** 2 * v + gain * error;
+      };
+      dx = move(point.x - cx, width, dx);
+      dy = move(point.y - cy, width / aspect, dy);
+      cx += dx;
+      cy += dy;
+      // Retain room for fast movement on highly compressed journeys.
+      const radius = Math.max(
+        Math.abs(point.x - cx),
+        aspect * Math.abs(point.y - cy),
+      );
+      const safety = Math.log(Math.max(opening, radius * 4.2));
+      if (safety > logWidth) {
+        logWidth += Math.min(0.045 - velocity, (safety - logWidth) * 0.22);
+        velocity = Math.max(0, velocity);
+      }
       track.push({ x: cx, y: cy, width: Math.exp(logWidth) });
     }
     cache.set(key, track);
@@ -297,14 +318,15 @@ function trackingView(s, mode, aspect, t) {
   // Interpolate between completed ticks only, never the next sample.
   const tick = clamp(t * hz, 0, track.length - 1);
   const i = Math.floor(tick),
-    a = track[Math.max(0, i - 1)],
-    b = track[i],
     f = tick - i;
-  return {
-    x: mix(a.x, b.x, f),
-    y: mix(a.y, b.y, f),
-    width: mix(a.width, b.width, f),
-  };
+  const a = track[Math.max(0, i - 2)],
+    b = track[Math.max(0, i - 1)],
+    c = track[i];
+  // A one-sided quadratic spline keeps velocity continuous at tick boundaries.
+  const smooth = (key: keyof ViewSample) =>
+    b[key] +
+    0.5 * ((a[key] - b[key]) * (1 - f) ** 2 + (c[key] - b[key]) * f ** 2);
+  return { x: smooth("x"), y: smooth("y"), width: smooth("width") };
 }
 export function camera(canvas, s, o, time, view = { x: 0, y: 0, z: 1 }) {
   const W = canvas.width,
@@ -326,13 +348,21 @@ export function camera(canvas, s, o, time, view = { x: 0, y: 0, z: 1 }) {
     Math.exp(mix(Math.log(follow.width), Math.log(fullWidth), wide)) / view.z;
   const scale = W / width;
   // Soft limits keep the marker visible while the smoothed center catches up.
-  const leash = (delta, limit) => limit * Math.tanh(delta / limit);
+  const leash = (delta, limit) => {
+    const excess = Math.abs(delta) - limit * 0.72;
+    if (excess <= 0) return delta;
+    return (
+      Math.sign(delta) *
+      limit *
+      (0.72 + 0.28 * Math.tanh(excess / (limit * 0.28)))
+    );
+  };
   // Blend screen offsets, so a distant overview center cannot pull the
   // marker outside the frame while the final zoom is still close.
   const blend = (wide * width * view.z) / fullWidth;
-  const cx = mix(x + leash(follow.x - x, follow.width * 0.29), full.x, blend);
+  const cx = mix(x + leash(follow.x - x, follow.width * 0.38), full.x, blend);
   const cy = mix(
-    y + leash(follow.y - y, ((follow.width * H) / W) * 0.22),
+    y + leash(follow.y - y, ((follow.width * H) / W) * 0.27),
     full.y,
     blend,
   );
