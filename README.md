@@ -16,6 +16,16 @@ Try the **Bangladesh border demo** on the homepage before opening a personal fil
 
 > **Before you import:** Your browser reads the Timeline file and renders your exports locally. It requests map imagery and labels from EOX and OpenFreeMap. Tile requests can reveal approximate travel areas. [Read how data is handled](#privacy-and-data-flow).
 
+## Screenshots
+
+![WayFrames homepage with the Bangladesh demo map](docs/wayframes-hero.jpeg)
+
+| Film editor | Travel statistics |
+| :---: | :---: |
+| [![Film editor](docs/wayframes-editor.jpeg)](docs/wayframes-editor.jpeg) | [![Travel statistics](docs/wayframes-travel-stats.jpeg)](docs/wayframes-travel-stats.jpeg) |
+| Travel heatmap and recorded places | Travel profile |
+| [![Travel heatmap and recorded places](docs/wayframes-heatmap.jpeg)](docs/wayframes-heatmap.jpeg) | [![Travel profile](docs/wayframes-travel-profile.jpeg)](docs/wayframes-travel-profile.jpeg) |
+
 ## Contents
 
 - [Make your first film](#make-your-first-film)
