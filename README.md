@@ -131,6 +131,17 @@ Rendering runs independently of preview playback. You can scroll or switch tabs 
 
 Explore monthly distances, longest travel days, weekday and weekend totals, streaks, and year-by-year comparisons. Select a calendar day to replay it. The interactive map offers density, route, and coverage views. Use the month selector to explore a smaller part of the selected period.
 
+### Reading the statistics
+
+**Distance and activity.** The summary shows total and monthly distance, longest travel days, the weekday/weekend split, recorded days, active days, streaks, top week and month, and location points. The daily average uses recorded days; active days and streaks require more than 1 km of movement. Weeks begin on Monday.
+
+**Heatmap and places.** Switch between Density, Routes, and Coverage, and use the month selector to narrow the map. Brighter density means more recorded points. Most recorded places ranks nearby towns and cities by distinct days, including pass-throughs; expand the list and the country, district, and town summary for more detail.
+
+**Calendar and travel mode.** Brighter calendar squares indicate greater distance; empty squares have no records. Select a day to replay it. How you travelled uses Timeline activity labels, and unmatched segments remain unclassified.
+
+**Travel profile and insights.** The profile highlights achievements from the imported records. Additional cards show the longest continuous route, matched travel time, longest place streak, first-recorded places, possible overnight stays, and the farthest place from the frequent area. These depend on the records available and are estimates, not a complete trip log.
+
+
 ### Share gallery
 
 | Collection | Designs |
