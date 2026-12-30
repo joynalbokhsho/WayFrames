@@ -535,14 +535,16 @@ function App() {
                       "Last 7 days",
                       "Last 30 days",
                     ])}
-                    {select("counter", "Bottom counter", [
-                      "Daily",
-                      "Weekly",
-                      "Monthly",
-                    ])}
+                  </div>
+                  {select("counter", "Bottom counter", [
+                    "Daily",
+                    "Weekly",
+                    "Monthly",
+                  ])}
+                  <div className="grid settings-toggles">
                     {check("labels", "Place names")}
-                    {check("distance", "Distance")}
                     {check("dates", "Date")}
+                    {check("distance", "Distance")}
                     {check("miles", "Use miles")}
                     {check("outro", "Social outro")}
                   </div>

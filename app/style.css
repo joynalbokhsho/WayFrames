@@ -565,6 +565,32 @@ fieldset label {
   color: #c1d3ca;
   font-size: 14px;
 }
+fieldset .check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  cursor: pointer;
+}
+.check input {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+}
+.settings-toggles {
+  border-top: 1px solid var(--edge);
+  margin-top: 20px;
+  padding-top: 12px;
+}
+.settings-toggles .check {
+  margin: 0;
+}
+@media (max-width: 365px) {
+  .settings-toggles {
+    grid-template-columns: 1fr;
+  }
+}
 .stats {
   color: var(--accent);
   background: #233b30;
