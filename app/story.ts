@@ -159,32 +159,3 @@ export function story(rows: Fix[]) {
 
   return { pts, km, days, full, skipped, active };
 }
-export function demo() {
-  const stops = [
-    [-9.14, 38.71],
-    [-9.21, 38.69],
-    [-9.42, 38.7],
-    [-9.39, 38.8],
-    [-9.15, 38.76],
-    [-9.09, 38.77],
-    [-9.14, 38.71],
-    [-8.89, 38.52],
-    [-9.1, 38.44],
-    [-9.14, 38.71],
-  ];
-  return Array.from({ length: 900 }, (_, i) => {
-    const j = Math.floor(i / 100),
-      k = (i % 100) / 100,
-      t = Date.UTC(2026, 3, j + 1, 0, i % 100);
-    const at = (n) =>
-      stops[j][n] * (1 - k) +
-      stops[j + 1][n] * k +
-      0.002 * Math.sin(i * 0.35 + n);
-    return {
-      lon: at(0),
-      lat: at(1),
-      t,
-      date: new Date(t).toISOString().slice(0, 10),
-    };
-  });
-}

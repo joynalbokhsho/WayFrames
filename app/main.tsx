@@ -7,7 +7,8 @@ import { soundtrack, level } from "./music";
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/montserrat";
-import { demo, story, clamp } from "./story";
+import { demo } from "./bangladesh";
+import { story, clamp } from "./story";
 import { maps } from "./maps";
 import { camera, draw, positionForDate } from "./render";
 import { dimensions } from "./dimensions";
@@ -218,7 +219,7 @@ function App() {
     const c = new AbortController();
     tiles(null);
     load(0);
-    jump(rows ? 0 : 0.12);
+    jump(0);
     move(origin);
     if (s)
       maps(s.full, load, c.signal, s.pts[0]).then((m) => {
@@ -236,7 +237,7 @@ function App() {
       next = last,
       preloadAt = -Infinity,
       reportAt = -Infinity;
-    const duration = rows ? Math.max(5, o.duration) : 23;
+    const duration = Math.max(5, o.duration);
     const interval = 1000 / 30;
     const paint = () => draw(surface, s, map, o, at.current, view, true);
     if (!play || !map || pct >= 0) {
@@ -414,7 +415,7 @@ function App() {
     }
   }
   const [w, h] = dimensions(o, 540),
-    sec = Math.floor(pos * (rows ? Math.max(5, o.duration) : 23));
+    sec = Math.floor(pos * Math.max(5, o.duration));
   return (
     <>
       <header>
@@ -912,7 +913,7 @@ function App() {
                   </label>
                 </div>
               ) : (
-                <small>LISBON / DEMO FILM</small>
+                <small>BANGLADESH / DEMO FILM</small>
               )}
             </>
           )}

@@ -3,7 +3,6 @@ import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import {
   story,
-  demo,
   counterDistance,
   trailStart,
   inTrail,
@@ -21,7 +20,13 @@ for (const [mode, length] of [
   assert.ok(!inTrail(today + 1, first, today));
 }
 assert.ok(inTrail(today - 365, trailStart(today, "All routes"), today));
+import { demo } from "./app/bangladesh.ts";
 const journey = story(demo());
+assert.ok(journey.pts.slice(1).every((p) => !p.cut));
+assert.equal(journey.pts[0].date, "2026-12-01");
+assert.equal(journey.pts.at(-1).date, "2026-12-14");
+assert.equal(journey.pts[0].lat, journey.pts.at(-1).lat);
+assert.equal(journey.pts[0].lon, journey.pts.at(-1).lon);
 const dates = [
   "2025-12-30",
   "2025-12-31",
