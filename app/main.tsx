@@ -148,6 +148,7 @@ function App() {
     [report, setReport] = useState(null),
     [pct, render] = useState(-1),
     [wantsPlayback, toggle] = useState(true),
+    [inView, setInView] = useState(false),
     [foreground, setForeground] = useState(
       () => !document.hidden && document.hasFocus(),
     ),
@@ -160,7 +161,7 @@ function App() {
     abort = useRef<AbortController>(null),
     drag = useRef(null),
     at = useRef(0);
-  const play = wantsPlayback && foreground;
+  const play = wantsPlayback && foreground && inView;
   const view = o.camera === "Custom" ? customView : origin;
   const canDrag = !!rows && o.camera === "Custom" && pct < 0;
   const years = useMemo(
@@ -186,6 +187,22 @@ function App() {
       return null;
     }
   }, [periodRows]);
+
+  const hasPreview = !!s;
+  useEffect(() => {
+    const surface = canvas.current;
+    if (!surface) {
+      setInView(false);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries.at(-1).isIntersecting;
+      if (!visible) seek(at.current);
+      setInView(visible);
+    });
+    observer.observe(surface);
+    return () => observer.disconnect();
+  }, [hasPreview]);
 
   const player = useRef<AudioContext>(null);
   const volumeNode = useRef<GainNode>(null);
