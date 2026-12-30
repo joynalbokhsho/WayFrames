@@ -7,7 +7,7 @@
 
 **Turn your Google Maps Timeline into a travel film, an interactive map, and a set of shareable reports.** WayFrames is an open-source browser app. Choose a trip, a year, or your entire history, then watch your route unfold on a satellite map.
 
-[Open WayFrames](https://wayframes.vercel.app/) · [Get your Timeline](https://wayframes.vercel.app/#guide) · [Privacy Policy](https://wayframes.vercel.app/privacy/) · [Terms and Conditions](https://wayframes.vercel.app/terms/) · [AGPL-3.0-only](LICENSE)
+[Open WayFrames](https://wayframes.vercel.app/) · [Wiki](https://github.com/joynalbokhsho/WayFrames/wiki) · [Get your Timeline](https://wayframes.vercel.app/#guide) · [Privacy Policy](https://wayframes.vercel.app/privacy/) · [Terms and Conditions](https://wayframes.vercel.app/terms/) · [AGPL-3.0-only](LICENSE)
 
 [![Video export presets from 720p at 24 fps to 1080p at 60 fps, with four aspect ratios](docs/export.svg)](#video-export)
 [![App source snapshot by bytes at 563488f, TypeScript 81.6%, HTML 9.3%, CSS 9.1%](docs/languages.svg)](app/)
