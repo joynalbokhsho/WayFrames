@@ -214,7 +214,7 @@ function App() {
     const c = new AbortController();
     tiles(null);
     load(0);
-    jump(rows ? 0 : 0.23);
+    jump(rows ? 0 : 0.12);
     move(origin);
     if (s)
       maps(s.full, load, c.signal, s.pts[0]).then((m) => {
@@ -239,6 +239,8 @@ function App() {
       : {
           ...o,
           camera: "Overview",
+          // Route fractions at Rajshahi, Dhaka and Chattogram.
+          closeups: [0.304, 0.59, 0.927],
           pace: "Even",
           title: "Bangladesh",
           duration: 23,
