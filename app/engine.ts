@@ -117,6 +117,8 @@ export async function run(job, progress, signal) {
   if (audio) output.addAudioTrack(audio);
   await output.start();
 
+  // Yield the main-thread fallback without relying on background-tab timers.
+  const channel = typeof document === "undefined" ? null : new MessageChannel();
   try {
     for (let i = 0; i < count; i++) {
       signal.throwIfAborted();
@@ -161,8 +163,11 @@ export async function run(job, progress, signal) {
       renderTime += performance.now() - begin;
       frames = i + 1;
       report();
-      if (typeof document !== "undefined" && i % 30 === 0)
-        await new Promise((r) => setTimeout(r, 0));
+      if (channel && i % 30 === 0)
+        await new Promise<void>((resolve) => {
+          channel.port1.onmessage = () => resolve();
+          channel.port2.postMessage(null);
+        });
     }
     signal.throwIfAborted();
     await preload;
@@ -183,6 +188,9 @@ export async function run(job, progress, signal) {
     await output.cancel().catch(() => {});
     if (writable) await writable.abort().catch(() => {});
     throw e;
+  } finally {
+    channel?.port1.close();
+    channel?.port2.close();
   }
 
   return buffer.buffer;

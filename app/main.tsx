@@ -161,7 +161,9 @@ function App() {
     abort = useRef<AbortController>(null),
     drag = useRef(null),
     at = useRef(0);
-  const play = wantsPlayback && foreground && inView;
+  // Visibility controls only the live preview. Export uses its own frame clock.
+  const exporting = pct >= 0;
+  const play = wantsPlayback && foreground && inView && !exporting;
   const view = o.camera === "Custom" ? customView : origin;
   const canDrag = !!rows && o.camera === "Custom" && pct < 0;
   const years = useMemo(
@@ -252,7 +254,6 @@ function App() {
       !o.music ||
       !play ||
       !map ||
-      pct >= 0 ||
       (o.track === "Custom" && !o.audioFile)
     )
       return;
@@ -321,7 +322,6 @@ function App() {
     o.audioFile,
     play,
     map,
-    pct >= 0,
     speed,
     o.duration,
   ]);
@@ -350,7 +350,7 @@ function App() {
     return () => c.abort();
   }, [s, retry]);
   useEffect(() => {
-    if (!s || !canvas.current) return;
+    if (!s || !canvas.current || exporting) return;
 
     const surface = canvas.current;
     let disposed = false,
@@ -362,9 +362,9 @@ function App() {
     const duration = Math.max(5, o.duration);
     const interval = 1000 / 30;
     const paint = () => draw(surface, s, map, o, at.current, view, true);
-    if (!play || !map || pct >= 0) {
+    if (!play || !map) {
       paint();
-      if (map && pct < 0) {
+      if (map) {
         const frame = camera(surface, s, o, at.current, view);
         if (!map.detail.complete(frame))
           map.detail
@@ -414,7 +414,7 @@ function App() {
       disposed = true;
       cancelAnimationFrame(id);
     };
-  }, [s, map, o, view, play, speed, pct < 0, play ? 0 : pos]);
+  }, [s, map, o, view, play, speed, exporting, play ? 0 : pos]);
   function read(files) {
     if (!files?.length || busy) return;
     loading(true);
@@ -982,6 +982,7 @@ function App() {
               <div className="controls">
                 <button
                   aria-label={play ? "Pause" : "Play"}
+                  disabled={exporting}
                   onClick={() => {
                     seek(at.current);
                     toggle(!play);
@@ -991,6 +992,7 @@ function App() {
                 </button>
                 <input
                   aria-label="Seek"
+                  disabled={exporting}
                   type="range"
                   min="0"
                   max="1"
