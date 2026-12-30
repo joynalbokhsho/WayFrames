@@ -535,6 +535,17 @@ function App() {
         <strong>
           <i>⌁</i> WayFrames
         </strong>
+        <nav className="top-links" aria-label="Project and social links">
+          <a href="https://github.com/joynalbokhsho/WayFrames" target="_blank" rel="noopener noreferrer">
+            GitHub
+          </a>
+          <a href="https://facebook.com/joynal.official" target="_blank" rel="noopener noreferrer">
+            Facebook
+          </a>
+          <a href="https://instagram.com/jo_jo.503" target="_blank" rel="noopener noreferrer">
+            Instagram
+          </a>
+        </nav>
         {rows ? (
           <button
             disabled={pct >= 0}
