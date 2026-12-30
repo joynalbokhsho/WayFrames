@@ -910,6 +910,17 @@ function App() {
         </details>
       </article>
       <footer>
+        <div className="footer-credit">
+          <span>
+            © {new Date().getFullYear()} WayFrame by{" "}
+            <a href="https://github.com/joynalbokhsho">
+              @joynalbokhsho on GitHub
+            </a>
+          </span>
+          {new Date() < new Date("2027-01-11T00:00:00+06:00") && (
+            <span>Open-source release planned after January 10, 2027.</span>
+          )}
+        </div>
         Satellite imagery ©{" "}
         <a href="https://cloudless.eox.at/">EOX Sentinel-2 cloudless</a>{" "}
         (modified Copernicus Sentinel data 2016, colours changed),{" "}

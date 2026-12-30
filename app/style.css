@@ -311,6 +311,17 @@ footer {
   font-size: 13px;
   padding: 28px 0;
 }
+.footer-credit {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+.footer-credit a:hover {
+  text-decoration: underline;
+}
 [role="status"]:not(:empty) {
   padding: 16px 0;
   font-weight: 700;
