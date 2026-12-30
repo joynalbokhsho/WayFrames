@@ -1,54 +1,260 @@
 # WayFrames
 
-[Open WayFrames](https://wayframes.vercel.app/) · [Privacy Policy](https://wayframes.vercel.app/privacy/) · [Terms and Conditions](https://wayframes.vercel.app/terms/) · [AGPL-3.0-only](LICENSE)
+**Turn your Google Maps Timeline into a travel film, an interactive map, and a set of shareable reports.** WayFrames is an open-source browser app. Choose a trip, a year, or your entire history, then watch your route unfold on a satellite map.
 
-WayFrames is an open-source travel film studio. Turn your Google Maps Timeline into an animated journey, explore your travel statistics and create shareable maps. Your Timeline and custom music are processed in your browser.
+[Open WayFrames](https://wayframes.vercel.app/) · [Get your Timeline](https://wayframes.vercel.app/#guide) · [Privacy Policy](https://wayframes.vercel.app/privacy/) · [Terms and Conditions](https://wayframes.vercel.app/terms/) · [AGPL-3.0-only](LICENSE)
 
-## Make a travel film
+Try the **Bangladesh border demo** on the homepage before opening a personal file. You can pause playback and scrub through the route without creating an account.
 
-1. Export your Timeline from your phone. The [export guide](https://wayframes.vercel.app/#guide) covers Android and iPhone.
-2. Choose the JSON file in WayFrames. Select a year, all time or a custom date range. The editor starts with the latest recorded year.
-3. Preview the route. Choose Follow, Centered, Custom or Overview. Custom lets you position the moving point by dragging it or using sliders.
-4. Choose a duration between 5 and 1,000 seconds, an aspect ratio, a route style and an optional soundtrack. The default is a 60-second portrait film at 1080p and 30 fps.
-5. Select **Download video** and keep the tab open until the export finishes. The browser can fall back to WebM when MP4 encoding is unavailable.
+> **Before you import:** Your browser reads the Timeline file and renders your exports locally. It requests map imagery and labels from EOX and OpenFreeMap. Tile requests can reveal approximate travel areas. [Read how data is handled](#privacy-and-data-flow).
 
-The selected period also controls the heatmap, calendar, travel statistics and report gallery. Download individual images, a PDF, a CSV or a ZIP. Review the full route, place names and any custom text before sharing.
+## Contents
+
+- [Make your first film](#make-your-first-film)
+- [Supported files](#supported-files)
+- [Camera, route, and audio controls](#camera-route-and-audio-controls)
+- [Video export](#video-export)
+- [Personal statistics and downloads](#personal-statistics-and-downloads)
+- [Privacy and data flow](#privacy-and-data-flow)
+- [Run locally](#run-locally)
+- [Configuration and deployment](#configuration-and-deployment)
+- [How it works](#how-it-works)
+- [Troubleshooting](#troubleshooting)
+- [Contributing](#contributing)
+- [License](#license)
+
+## Make your first film
+
+1. **Export your location history.** Use the phone that recorded your trips. The [illustrated guide](https://wayframes.vercel.app/#guide) has separate Android and iPhone instructions. Save the JSON somewhere you can find it.
+2. **Choose your file.** Open WayFrames and select **Choose Timeline file**, or drag JSON files onto the upload area. The editor opens the most recent recorded year.
+3. **Select a travel period.** Pick a year, **All time**, or **Custom** for an inclusive start and end date. This selection drives the video, personal statistics, and downloads.
+4. **Preview the journey.** Set a title, duration, and aspect ratio. Use the scrubber, jump to a date, or select a recorded day in the travel calendar. Check the opening and ending for private locations.
+5. **Save your work.** Choose **Download video** for an animated film, or scroll to **Save & share your journey** for images and reports. Keep the tab open until your download finishes.
+
+### Example: one year in 60 seconds
+
+Choose a year, set **Seconds** to **60**, and use **9:16** for a vertical story. In **Map and video settings**, choose **Follow**, **Last 7 days**, and **Monthly**. The film covers the whole year. Older lines fade as the week moves forward, while the lower distance counter accumulates throughout each calendar month and resets at the next one.
+
+| Setting | What it changes | Choices |
+| --- | --- | --- |
+| Travel period | Which records the project includes | A year, all time, or custom dates |
+| Route history | How much of the past route remains visible | All routes, current day, last 7 days, last 30 days |
+| Bottom counter | When the animated distance subtotal resets | Daily, weekly, monthly |
+| Pacing | How the film moves through the selected distance | Reference or Even |
+
+## Supported files
+
+WayFrames accepts one or more JSON files. Extract any Takeout ZIP archive first. Google has used several formats over time, so coverage depends on the records inside the file.
+
+| Input | What the importer looks for |
+| --- | --- |
+| Phone Timeline export | `semanticSegments` containing `timelinePath` points and timestamps |
+| Legacy Records.json | A `locations` array with timestamps and coordinates in E7 units |
+| Monthly Takeout files | `timelineObjects` with activity segments, endpoints, or simplified paths |
+| Segment arrays | A top-level array of supported Timeline segments |
+
+The importer sorts points by timestamp. Within a file, recorded Timeline paths take priority over activity endpoints. A file containing only visits may lack enough movement to draw a route.
+
+<details>
+<summary>Try a small synthetic input without using personal data</summary>
+
+Save this example as `sample.json` and select it in the studio. It contains three illustrative points in London. Map providers will receive requests for that area.
+
+```json
+{
+  "locations": [
+    { "latitudeE7": 515074000, "longitudeE7": -1278000, "timestamp": "2026-05-01T09:00:00Z" },
+    { "latitudeE7": 515050000, "longitudeE7": -1180000, "timestamp": "2026-05-01T09:12:00Z" },
+    { "latitudeE7": 515060000, "longitudeE7": -1000000, "timestamp": "2026-05-01T09:30:00Z" }
+  ]
+}
+```
+
+E7 coordinates are decimal degrees multiplied by 10,000,000. This example has no transport labels, so its movement appears as unclassified.
+
+</details>
+
+## Camera, route, and audio controls
+
+| Camera | Framing |
+| --- | --- |
+| **Follow** | Tracks the moving point and adjusts the view as the journey progresses. |
+| **Centered** | Keeps the moving point in the center of the frame. |
+| **Custom** | Drag the preview or use horizontal and vertical sliders to place the point. The selected position carries into the film. |
+| **Overview** | Fits the selected route into a single wide view. |
+
+- **Map and route:** Choose Satellite, Dark, or Light. Use multiple route colors or a single color, then adjust line width, glow, and nearby place labels.
+- **Video insights:** Add available city and country information, travel mode, distance milestones, and a final summary. You can also show the date, switch to miles, or include a social handle in the outro.
+- **Music:** Horizon is enabled by default. Choose Cinematic, Emotional, Adventure, Relaxing, or a custom audio file your browser can decode. Adjust the volume or turn music off. Short tracks crossfade when they repeat, and the film has opening and closing fades.
+- **Playback:** Preview speed and zoom help you inspect the route. Set **Seconds** to change the exported duration. Moving the preview offscreen or leaving the tab pauses the preview and music. Returning resumes playback only if it was playing before.
+
+## Video export
+
+The default film is **60 seconds, 9:16, 1080p, 30 fps**. The editor accepts durations from 5 to 1,000 seconds.
+
+| Preset | Resolution | Frame rate | Suggested use |
+| --- | --- | --- | --- |
+| Fast | 720p | 24 fps | Check framing and timing on a short export |
+| Balanced | 1080p | 30 fps | Everyday sharing |
+| Maximum | 1080p | 60 fps | Smoother motion on capable devices |
+
+| Aspect ratio | 720p dimensions | 1080p dimensions |
+| --- | --- | --- |
+| 9:16 portrait | 720 × 1280 | 1080 × 1920 |
+| 16:9 landscape | 1280 × 720 | 1920 × 1080 |
+| 1:1 square | 720 × 720 | 1080 × 1080 |
+| 4:5 portrait | 720 × 900 | 1080 × 1350 |
+
+WayFrames checks browser encoding support. MP4 uses H.264 with AAC when music is enabled. The fallback is WebM with VP9 and optional Opus audio. Available codecs vary by browser and device. For the first export, try a recent desktop Chrome or Edge browser.
+
+Rendering runs independently of preview playback. You can scroll or switch tabs while the export runs, although browsers can throttle or suspend background work. For films longer than 180 seconds, supported browsers can write directly to a file you choose. Otherwise, the completed file is buffered in memory. Long films at high resolution can need substantial memory and disk space.
+
+## Personal statistics and downloads
+
+Explore monthly distances, longest travel days, weekday and weekend totals, streaks, and year-by-year comparisons. Select a calendar day to replay it. The interactive map offers density, route, and coverage views. Use the month selector to explore a smaller part of the selected period.
+
+### Share gallery
+
+| Collection | Designs |
+| --- | --- |
+| Maps | Travel map, Heatmap, Route art |
+| Travel patterns | Statistics, Calendar, Monthly report, Transport |
+| Places and milestones | City explorer, Travel passport, Achievements |
+| Stories and covers | Travel Wrapped, Video thumbnail |
+
+Open a design for a live preview. Choose a title, one of four aspect ratios, and a Dark, Light, Neon, Minimal, or Satellite theme. PNG quality options are HD, Full HD, and 4K. The 4K option applies to still images. Travel Wrapped includes six slides, available separately or together. Compatible devices can also open the native share menu.
+
+- **PDF** includes highlights, transport, nearby places, and monthly and yearly totals.
+- **CSV** includes each recorded date, distance in the chosen unit, and active-day status.
+- **Download all** bundles 17 images plus the PDF and CSV. If you hide locations, dates, or distance, the ZIP contains images only.
+
+Image privacy controls apply to the gallery. Hiding locations substitutes charts for mapped routes and masks place names. Check custom titles, direct PDF and CSV downloads, and video settings separately before sharing.
+
+### Interpreting the numbers
+
+Distances are estimates from recorded points. GPS gaps, sparse recordings, and filtering can change totals. Gaps of two hours or more and very high speeds can break a route. Active days require more than 1 km of movement. A weekly subtotal begins on Monday.
+
+Place matching uses nearby settlements and geographic boundaries. A city may be somewhere you passed through. Overnight stays are inferred from observations, and travel time depends on matched activity intervals. First visits are checked against earlier records in the imported history. These statistics are best used for personal storytelling.
+
+## Privacy and data flow
+
+| Data | Where it goes |
+| --- | --- |
+| Timeline files, custom audio, titles, and handles | Processed in your browser. WayFrames reads the full file before you choose a period. |
+| Satellite imagery and place labels | Your browser requests tiles from EOX and OpenFreeMap. Providers can see your IP address, tile coordinates, and request timing. Preloading can include nearby areas. |
+| Town, district, and country lookup | Geographic datasets are downloaded from the site. Matching happens locally. |
+| Cached imagery | IndexedDB stores export tiles by default. Tile keys can reveal map areas. Use **Map and video settings → Clear export tile cache** to remove them. |
+| Public counters | When enabled, the studio sends a random browser ID for visits and a separate random event ID for completed renders. The event payloads exclude travel data. |
+| Saved or shared media | Files go to your selected destination. A share target or cloud backup service may retain a copy. |
+
+If an area must stay private from map providers, remove it from a copy of the file **before importing**. Hiding labels or clearing the cache cannot undo earlier network requests. For retention periods, browser storage, and contact details, see the [Privacy Policy](https://wayframes.vercel.app/privacy/).
 
 ## Run locally
 
-Use Node.js 22.13 or later and npm. From the project root, run these commands.
+Install Git, Node.js 22.13 or later, and npm. Use the repository root for all commands. The studio and demo work without Redis, an API key, or a personal Timeline file. Internet access is needed for the external map layers.
 
 ```sh
+git clone https://github.com/joynalbokhsho/WayFrame.git
+cd WayFrame
 npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. Run `npm test` for regression checks and `npm run build` to type-check and produce the site in `dist/`. The automated checks work without personal location history. Use a recent browser with WebCodecs support for video exports.
+Open the local URL printed by Vite. Use the demo or import the synthetic example above to explore the editor.
 
-## Hosting and settings
-
-Deploy the Vite build over HTTPS. Static hosting serves the studio and legal pages. The optional public visitor and render counters use the functions in `api/` on Vercel and a standalone Redis instance.
-
-For local configuration, copy [.env.example](.env.example) to `.env`. For hosted builds, set the variables in your hosting provider’s settings. Restart Vite or rebuild after changing public values.
-
-| Variable | Purpose |
+| Command | Purpose |
 | --- | --- |
-| `VITE_WEBSITE_URL` | Public credit on videos and images. Defaults to the deployed host. Set to `off` to hide it. |
-| `REDIS_URL` | Server-only connection URL for public counters. Keep this secret. |
-| `ANALYTICS_ENABLED` | Set to `false` to disable counters. |
-| `ANALYTICS_TIMEZONE` | Calendar boundaries for counters. Defaults to `Asia/Dhaka`. Weeks start on Monday. |
+| `npm ci` | Install dependencies from the lockfile |
+| `npm run dev` | Start the Vite server |
+| `npm test` | Run import, route, counter, and audio regression checks |
+| `npm run build` | Type-check with TypeScript and build the site into `dist/` |
+| `npx vite preview` | Serve the production build locally after building |
 
-Counters run only in Vercel production with Redis configured. For an independent installation, update the site identity, contact information, privacy disclosures and source links to match your service.
+The optional private regression runs only when both local fixture files are available. The standard checks work on a clean clone.
 
-## Data and limitations
+## Configuration and deployment
 
-The studio reads Timeline paths in a browser worker. It also supports some legacy Records and Takeout formats. EOX and OpenFreeMap receive tile requests that can reveal approximate travel areas. Cached export tiles can be cleared in **Map and video settings**.
+### Environment variables
 
-Distances are estimates. Gaps of at least two hours and speeds of at least 900 km/h break a path. The renderer filters small movements and some GPS jumps. An active day has more than 1 km of movement. Nearby cities can include places you passed through. Long high-resolution exports depend on available memory, storage and browser support.
+All settings are optional for local use. To customize a deployment, copy [.env.example](.env.example) to `.env` in the repository root or set the values through your hosting provider.
+
+```sh
+# macOS or Linux
+cp .env.example .env
+```
+
+```powershell
+# Windows PowerShell
+Copy-Item -LiteralPath .env.example -Destination .env
+```
+
+| Variable | Scope | Behavior |
+| --- | --- | --- |
+| `VITE_WEBSITE_URL` | Public, build time | Website credit on videos and images. Defaults to the deployed host. Set to `off` to hide it. |
+| `REDIS_URL` | Server only | Connection URL for the optional standalone Redis database |
+| `ANALYTICS_ENABLED` | Server only | Set to `false` to disable public counters |
+| `ANALYTICS_TIMEZONE` | Server only | Date boundaries for visitor counts. Defaults to `Asia/Dhaka`. Weeks begin on Monday. |
+
+For a custom credit, set `VITE_WEBSITE_URL=https://example.com/travel`. The watermark reads **© example.com/travel**. Query strings and fragments are dropped. Restart Vite or rebuild after changing public variables. Treat every `VITE_` value as public. Keep Redis credentials in server-side settings.
+
+### Deploy on Vercel
+
+1. Import the repository with the project root set to the repository root. This includes the Vite configuration and the `api/` functions.
+2. Use `npm ci` to install, `npm run build` to build, and `dist` as the output directory.
+3. For public counters, configure a standalone Redis instance and add `REDIS_URL` to the production environment. Choose a reporting timezone if needed.
+4. Deploy and check the homepage, `/privacy/`, and `/terms/`. Try a short export and verify your website credit.
+
+The counter endpoints run when Redis is configured, analytics are enabled, and `VERCEL_ENV` is `production`. The studio skips counting on localhost. Preview deployments can therefore show the editor without public statistics.
+
+| Endpoint | Method | Purpose |
+| --- | --- | --- |
+| `/api/visit` | POST | Record a browser visit and deduplicate daily, weekly, and all-time counts |
+| `/api/render` | POST | Count a completed render with a separate event ID |
+| `/api/stats` | GET | Read aggregate visitor and render totals |
+
+### Static hosting
+
+Serve the contents of `dist/` at the root of an HTTPS site. Preserve the generated assets and the legal pages’ directory structure. Static hosting supports the editor, reports, and video export. Public counters require the server endpoints and Redis.
+
+If you host a fork, update the site name, attribution, contact links, privacy disclosures, and source links to match your installation. Keep API secrets and private files outside the published directory.
+
+## How it works
+
+WayFrames uses React, TypeScript, and Vite. The browser parses files in a worker, calculates the journey, and draws the animation on a canvas. Preview and export share the route and camera logic. Export uses WebCodecs and Mediabunny, with a separate worker on supported devices.
+
+| Area | Start here |
+| --- | --- |
+| Studio controls and playback | [main.tsx](app/main.tsx) |
+| File parsing and route calculations | [import.ts](app/import.ts), [story.ts](app/story.ts) |
+| Camera, route drawing, and overlays | [render.ts](app/render.ts), [preview.ts](app/preview.ts) |
+| Imagery, map detail, and cache | [maps.ts](app/maps.ts), [detail.ts](app/detail.ts), [tileStore.ts](app/tileStore.ts) |
+| Place matching and personal statistics | [geography.ts](app/geography.ts), [insights.ts](app/insights.ts), [TravelStats.tsx](app/TravelStats.tsx), [TravelInsights.tsx](app/TravelInsights.tsx) |
+| Image gallery and reports | [ShareGallery.tsx](app/ShareGallery.tsx), [cards.ts](app/cards.ts), [report.ts](app/report.ts) |
+| Soundtrack, encoding, and downloads | [music.ts](app/music.ts), [export.ts](app/export.ts), [engine.ts](app/engine.ts), [encodeWorker.ts](app/encodeWorker.ts) |
+| Optional activity counters | [PublicStats.tsx](app/PublicStats.tsx), [API functions](api/), [counters.js](server/counters.js) |
+| Tests and builds | [verify.mjs](verify.mjs), [vite.config.js](vite.config.js) |
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| No usable routes | Extract the ZIP, choose the JSON files, and widen the period. Check for timestamped movement points. |
+| Missing imagery | Check network access to the map providers and select **Retry**. If necessary, clear cached tiles and try again. |
+| Preview stops while reading the report | Scroll the preview back into view and focus the tab. Press Play if you paused it manually. |
+| No music | Check Background music, volume, and the selected file. Press Play after interacting with the page. |
+| MP4 downloads as WebM | The selected video or audio codec may be unavailable. Try the Fast preset in a current desktop browser. |
+| Long export fails | Try a shorter period or duration, lower the resolution or frame rate, and check memory and disk space. |
+| Failed to fetch a dynamically imported module | A deployment may have replaced assets while the tab was open. Save any finished work, reload the studio, and reselect the file. |
+| No public counters | Check production environment variables, Redis connectivity, and the API deployment. Local runs skip analytics. |
 
 ## Contributing
 
-Use synthetic routes or the included Bangladesh border demo to reproduce issues. Include browser and device details, steps to reproduce and the expected result. Run the checks above before submitting changes. Keep private Timelines, screenshots with personal locations, credentials and generated exports out of issues and pull requests. For sensitive concerns, use the [maintainer’s profile](https://github.com/joynalbokhsho) to arrange a private contact channel.
+1. Fork the repository and create a focused branch.
+2. Reproduce the issue with the demo or synthetic data. For a bug report, include the browser, device, steps, expected result, and actual result.
+3. Run `npm test` and `npm run build`. For visual changes, check both a phone-width layout and a desktop layout. For rendering changes, inspect a short downloaded video.
+4. Review the diff for personal data and open a pull request explaining the change and how you tested it.
+
+Keep Timeline files, personal routes, unredacted screenshots, generated media, and credentials out of commits, issues, and pull requests. For security or privacy concerns, use the [maintainer’s profile](https://github.com/joynalbokhsho) to arrange a private contact channel before sending details.
 
 ## License
 
