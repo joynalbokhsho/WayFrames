@@ -167,6 +167,8 @@ Place matching uses nearby settlements and geographic boundaries. A city may be 
 
 ## Privacy and data flow
 
+On `wayframes.vercel.app`, Google Analytics loads only after a visitor chooses **Allow**. It measures page views, engagement and completed renders (`video_render_complete`). Change this choice through **Analytics settings** in the footer. This is independent of the Redis counters. Other hosts and local builds skip the Google tag.
+
 | Data | Where it goes |
 | --- | --- |
 | Timeline files, custom audio, titles, and handles | Processed in your browser. WayFrames reads the full file before you choose a period. |

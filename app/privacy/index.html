@@ -148,6 +148,22 @@
               refreshes totals while the page is visible. We do not use these
               counters for advertising or sell your Timeline data.
             </p>
+            <h3 id="google-analytics">Optional Google Analytics</h3>
+            <p>
+              If you select Allow, Google Analytics uses cookies to measure
+              page views, engagement and completed video renders. Google receives
+              network and device information, including your IP address, and
+              can estimate your region. We exclude travel records, filenames,
+              custom titles, URL queries and social handles from our events.
+              Advertising features are disabled.
+            </p>
+            <p>
+              Declining leaves the studio and separate public counters working.
+              We save your choice in this browser until you change it in
+              Analytics settings in the footer or clear site data. Declining
+              stops future collection and does not erase previously sent data.
+              See <a href="https://policies.google.com/privacy">Google’s privacy policy</a>.
+            </p>
           </section>
           <section id="retention">
             <h2>Storage and retention</h2>
@@ -302,7 +318,10 @@
       <a href="https://instagram.com/jo_jo.503" target="_blank" rel="noopener noreferrer">Instagram</a>
       <a href="/privacy/" aria-current="page">Privacy Policy</a
       ><a href="/terms/">Terms and Conditions</a
-      ><a href="#top">Back to top ↑</a>
+      >
+      <button type="button" data-analytics hidden>Analytics settings</button>
+      <a href="#top">Back to top ↑</a>
     </footer>
+    <script type="module" src="/analytics.ts"></script>
   </body>
 </html>

@@ -1,0 +1,43 @@
+#analytics-choice {
+  position: fixed;
+  z-index: 100;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92%, 680px);
+  padding: 16px;
+  background: #14211e;
+  color: #f4f6ef;
+  border: 1px solid #426052;
+  border-radius: 18px;
+  box-shadow: 0 8px 32px #0006;
+}
+#analytics-choice:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+#analytics-choice p {
+  flex: 1 1 300px;
+  margin: 0;
+  font-size: 14px;
+}
+#analytics-choice button {
+  cursor: pointer;
+  padding: 10px 16px;
+  font: inherit;
+  font-size: 14px;
+  color: #10241c;
+  background: #bdff91;
+  border: 0;
+  border-radius: 24px;
+}
+footer button[data-analytics] {
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  color: #bdff91;
+  font: inherit;
+  padding: 0;
+}

@@ -1,4 +1,5 @@
 import { Insights } from "./TravelInsights";
+import { analyticsEnabled, trackRender } from "./analytics";
 import { PublicStats, recordRender } from "./PublicStats";
 import { TimelineGuide } from "./TimelineGuide";
 import { pruneTiles } from "./tileStore";
@@ -519,6 +520,7 @@ function App() {
         },
         abort.current.signal,
       );
+      trackRender();
       void recordRender().catch(() => {});
       msg(ext.toUpperCase() + " ready. Check your saved files.");
     } catch (e) {
@@ -1141,6 +1143,7 @@ function App() {
             </a>
           </nav>
           <nav aria-label="Legal">
+            {analyticsEnabled && <button type="button" data-analytics>Analytics settings</button>}
             <a href="/privacy/" target="_blank" rel="noopener">
               Privacy Policy
             </a>
