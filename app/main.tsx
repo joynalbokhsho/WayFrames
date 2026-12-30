@@ -1117,12 +1117,18 @@ function App() {
       </article>
       <footer>
         <div className="footer-credit">
-          <span>
-            © {new Date().getFullYear()} WayFrames by{" "}
-            <a href="https://github.com/joynalbokhsho">
-              @joynalbokhsho on GitHub
+          <span>© {new Date().getFullYear()} WayFrames by Joynal Bokhsho</span>
+          <nav aria-label="Project and social links">
+            <a href="https://github.com/joynalbokhsho/WayFrames" target="_blank" rel="noopener noreferrer">
+              GitHub repository
             </a>
-          </span>
+            <a href="https://facebook.com/joynal.official" target="_blank" rel="noopener noreferrer">
+              Facebook
+            </a>
+            <a href="https://instagram.com/jo_jo.503" target="_blank" rel="noopener noreferrer">
+              Instagram
+            </a>
+          </nav>
           <nav aria-label="Legal">
             <a href="/privacy/" target="_blank" rel="noopener">
               Privacy Policy
@@ -1142,14 +1148,6 @@ function App() {
             GNU AGPLv3
           </a>
           .{" "}
-          <a
-            href="https://github.com/joynalbokhsho/WayFrames"
-            target="_blank"
-            rel="noopener"
-          >
-            Source on GitHub ↗
-          </a>
-          {" · "}
           <a href="/terms/#source" target="_blank" rel="noopener">
             Licensing and source requests
           </a>
