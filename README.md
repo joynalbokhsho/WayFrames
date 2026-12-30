@@ -4,6 +4,9 @@
 
 [Open WayFrames](https://wayframes.vercel.app/) · [Get your Timeline](https://wayframes.vercel.app/#guide) · [Privacy Policy](https://wayframes.vercel.app/privacy/) · [Terms and Conditions](https://wayframes.vercel.app/terms/) · [AGPL-3.0-only](LICENSE)
 
+[![Video export presets from 720p at 24 fps to 1080p at 60 fps, with four aspect ratios](docs/export.svg)](#video-export)
+[![App source snapshot by bytes at 563488f, TypeScript 81.6%, HTML 9.3%, CSS 9.1%](docs/languages.svg)](app/)
+
 Try the **Bangladesh border demo** on the homepage before opening a personal file. You can pause playback and scrub through the route without creating an account.
 
 > **Before you import:** Your browser reads the Timeline file and renders your exports locally. It requests map imagery and labels from EOX and OpenFreeMap. Tile requests can reveal approximate travel areas. [Read how data is handled](#privacy-and-data-flow).

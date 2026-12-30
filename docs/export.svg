@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="410" height="190" viewBox="0 0 410 190" font-family="Arial, sans-serif" fill="#f4f6ef">
+  <title>Video export presets and aspect ratios</title>
+  <rect x=".5" y=".5" width="409" height="189" rx="20" fill="#10201d" stroke="#345148"/>
+  <text x="22" y="33" font-size="18" font-weight="bold">Video export</text>
+  <text x="388" y="32" text-anchor="end" fill="#bdff91" font-size="13">5–1,000 seconds</text>
+  <g transform="translate(22 63)" font-size="14">
+    <text>Fast</text><text y="27">Balanced</text><text y="54">Maximum</text>
+    <path d="M84 -5h145M84 22h145M84 49h145" stroke="#263e37" stroke-width="8" stroke-linecap="round"/>
+    <path d="M84 -5h58M84 22h72.5" stroke="#62c6af" stroke-width="8" stroke-linecap="round"/>
+    <path d="M84 49h145" stroke="#bdff91" stroke-width="8" stroke-linecap="round"/>
+    <g text-anchor="end" fill="#cfdfd9">
+      <text x="366">720p · 24 fps</text><text x="366" y="27">1080p · 30 fps</text><text x="366" y="54">1080p · 60 fps</text>
+    </g>
+  </g>
+  <path d="M22 133H388" stroke="#345148"/>
+  <g transform="translate(26 159)" fill="none" stroke="#bdff91" stroke-width="2">
+    <rect y="-12" width="13.5" height="24" rx="3"/><rect x="86" y="-8" width="28.44" height="16" rx="3"/>
+    <rect x="195" y="-10" width="20" height="20" rx="3"/><rect x="286" y="-11" width="17.6" height="22" rx="3"/>
+  </g>
+  <g font-size="14" fill="#cfdfd9">
+    <text x="50" y="164">9:16</text><text x="151" y="164">16:9</text><text x="251" y="164">1:1</text><text x="341" y="164">4:5</text>
+  </g>
+</svg>
