@@ -48,7 +48,7 @@ export async function encode(s, map, o, progress, signal) {
     o.duration > 180 && picker
       ? await window["showSaveFilePicker"]({ suggestedName: filename })
       : null;
-  const music = o.music ? await loadMusic(signal) : null;
+  const music = o.music ? await loadMusic(o) : null;
 
   const job = {
     width,
@@ -58,8 +58,8 @@ export async function encode(s, map, o, progress, signal) {
     mp4,
     file,
     s,
-    o,
-    music: music ? [music.getChannelData(0), music.getChannelData(1)] : null,
+    o: { ...o, audioFile: undefined },
+    music,
     map: { labels: map.labels, startName: map.startName },
   };
   signal.throwIfAborted();

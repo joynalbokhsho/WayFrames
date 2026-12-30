@@ -11,7 +11,7 @@ import {
 } from "mediabunny";
 import { detail } from "./detail";
 import { camera, draw } from "./render";
-import { level } from "./music";
+import { audioChunk, rate } from "./music";
 import { pruneTiles } from "./tileStore";
 
 export async function run(job, progress, signal) {
@@ -142,17 +142,8 @@ export async function run(job, progress, signal) {
       if (!held) draw(canvas, s, map, o, i / count, undefined, false, frame);
       held = stationary;
       if (audio && i % o.fps === 0) {
-        const second = i / o.fps,
-          rate = 48000;
-        const data = new Float32Array(
-          2 * Math.min(rate, Math.round((count / o.fps - second) * rate)),
-        );
-        for (let j = 0; j < data.length / 2; j++) {
-          const gain = level(second + j / rate, count / o.fps, o.volume);
-          const offset = (second % 60) * rate + j;
-          data[j * 2] = (music[0][offset] || 0) * gain;
-          data[j * 2 + 1] = (music[1][offset] || 0) * gain;
-        }
+        const second = i / o.fps;
+        const data = audioChunk(music, second, count / o.fps, o.volume);
         const sample = new AudioSample({
           data,
           format: "f32",

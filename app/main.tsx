@@ -3,7 +3,7 @@ import { TravelStats } from "./TravelStats";
 import { PublicStats, recordRender } from "./PublicStats";
 import { TimelineGuide } from "./TimelineGuide";
 import { pruneTiles } from "./tileStore";
-import { soundtrack, level } from "./music";
+import { tracks, loadMusic, rate as sampleRate, offset, level } from "./music";
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/montserrat";
@@ -41,6 +41,8 @@ const sample = demo(),
     miles: false,
     outro: true,
     music: true,
+    track: "Horizon",
+    audioFile: null as File | null,
     placeOverlay: false,
     travelOverlay: false,
     milestones: false,
@@ -181,30 +183,98 @@ function App() {
     }
   }, [periodRows]);
 
-  const player = useRef<HTMLAudioElement>(null);
+  const player = useRef<AudioContext>(null);
+  const volumeNode = useRef<GainNode>(null);
+  const [musicError, setMusicError] = useState("");
   useEffect(() => {
-    if (!rows || !o.music || !play || !map || pct >= 0) return;
-    const audio = (player.current ??= new Audio(soundtrack));
-
-    const sync = () => {
-      const seconds = at.current * Math.max(5, o.duration);
-      const offset = seconds % 60;
-      if (Math.abs(audio.currentTime - offset) > 0.25)
-        audio.currentTime = offset;
-      audio.volume = level(seconds, Math.max(5, o.duration), o.volume);
-    };
-    audio.loop = true;
-    audio.playbackRate = speed;
-    sync();
-    const timer = setInterval(sync, 50);
-    audio.play().catch((e) => {
-      if (e.name !== "AbortError") msg("Press Play to hear the soundtrack.");
+    const node = volumeNode.current;
+    if (node)
+      node.gain.setTargetAtTime(
+        o.volume / 100,
+        node.context.currentTime,
+        0.015,
+      );
+  }, [o.volume]);
+  useEffect(() => {
+    setMusicError("");
+    if (
+      !rows ||
+      !o.music ||
+      !play ||
+      !map ||
+      pct >= 0 ||
+      (o.track === "Custom" && !o.audioFile)
+    )
+      return;
+    let stopped = false,
+      timer,
+      source: AudioBufferSourceNode;
+    const duration = Math.max(5, o.duration);
+    async function start() {
+      const ctx = (player.current ??= new AudioContext());
+      const output = (volumeNode.current = ctx.createGain());
+      output.gain.value = o.volume / 100;
+      output.connect(ctx.destination);
+      const [music] = await Promise.all([loadMusic(o), ctx.resume()]);
+      if (stopped) return;
+      const n = music.channels[0].length;
+      const buffer = ctx.createBuffer(music.channels.length, n, sampleRate);
+      music.channels.forEach((channel, i) =>
+        buffer.getChannelData(i).set(channel),
+      );
+      let origin = -Infinity;
+      function sync() {
+        if (stopped) return;
+        const now = ctx.currentTime,
+          t = at.current * duration;
+        if (Math.abs((now - origin) * speed - t) < 0.22) return;
+        origin = now - t / speed;
+        source?.stop();
+        source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        source.loopStart = music.start / sampleRate;
+        source.playbackRate.value = speed;
+        const fade = ctx.createGain();
+        source.connect(fade).connect(output);
+        fade.gain.setValueAtTime(level(t, duration), now);
+        if (t < 0.5)
+          fade.gain.linearRampToValueAtTime(1, now + (0.5 - t) / speed);
+        if (t < duration - 1.6)
+          fade.gain.setValueAtTime(1, now + (duration - 1.6 - t) / speed);
+        fade.gain.linearRampToValueAtTime(0, now + (duration - t) / speed);
+        source.start(
+          now,
+          offset(Math.floor(t * sampleRate), n, music.start) / sampleRate,
+        );
+      }
+      sync();
+      timer = setInterval(sync, 80);
+    }
+    start().catch(() => {
+      if (!stopped)
+        setMusicError(
+          "Cannot play this soundtrack. Try another audio file or press Play again.",
+        );
     });
     return () => {
+      stopped = true;
       clearInterval(timer);
-      audio.pause();
+      source?.stop();
+      volumeNode.current?.disconnect();
+      volumeNode.current = null;
     };
-  }, [rows, o.music, play, map, pct >= 0, speed, o.duration, o.volume]);
+  }, [
+    rows,
+    o.music,
+    o.track,
+    o.audioFile,
+    play,
+    map,
+    pct >= 0,
+    speed,
+    o.duration,
+  ]);
   const jump = React.useCallback((v) => {
     at.current = v;
     seek(v);
@@ -616,18 +686,44 @@ function App() {
                   {check("milestones", "Distance milestones")}
                   {check("recap", "Final travel summary")}
                 </details>
-                {check("music", "Background music · Horizon")}
+                {check("music", "Background music")}
                 {o.music && (
-                  <label>
-                    Music volume · {o.volume}%
-                    <input
-                      type="range"
-                      min="0"
-                      max="100"
-                      value={o.volume}
-                      onChange={(e) => change("volume", Number(e.target.value))}
-                    />
-                  </label>
+                  <>
+                    {select("track", "Soundtrack", [
+                      ...Object.keys(tracks),
+                      "Custom",
+                    ])}
+                    {o.track === "Custom" && (
+                      <label>
+                        Choose your own music
+                        <input
+                          type="file"
+                          accept="audio/*"
+                          onChange={(e) =>
+                            change("audioFile", e.target.files?.[0] ?? null)
+                          }
+                        />
+                        <small>
+                          {o.audioFile?.name ||
+                            "Choose an audio file you have permission to use."}{" "}
+                          Audio stays on this device.
+                        </small>
+                      </label>
+                    )}
+                    {musicError && <small role="alert">{musicError}</small>}
+                    <label>
+                      Music volume · {o.volume}%
+                      <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        value={o.volume}
+                        onChange={(e) =>
+                          change("volume", Number(e.target.value))
+                        }
+                      />
+                    </label>
+                  </>
                 )}
                 <details>
                   <summary>Map and video settings</summary>
@@ -748,7 +844,12 @@ function App() {
                   <>
                     <button
                       className="primary"
-                      disabled={!map?.tiles.length || !s || o.duration < 5}
+                      disabled={
+                        !map?.tiles.length ||
+                        !s ||
+                        o.duration < 5 ||
+                        (o.music && o.track === "Custom" && !o.audioFile)
+                      }
                       onClick={download}
                     >
                       Download video ↓

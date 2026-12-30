@@ -107,3 +107,18 @@ try {
   console.log("Private regression skipped. local test data not present.");
 }
 console.log("Import and route checks passed.");
+import { audioChunk, offset, rate, level } from "./app/music.ts";
+const mono = { channels: [new Float32Array(13007).fill(0.5)], start: 2000 };
+assert.equal(offset(13007, 13007, 2000), 2000);
+assert.equal(offset(24014, 13007, 2000), 2000);
+assert.equal(level(0, 1000), 0);
+assert.equal(level(1000, 1000), 0);
+for (const t of [59, 60, 120, 997]) {
+  const chunk = audioChunk(mono, t, 1000, 50);
+  assert.equal(chunk.length, rate * 2);
+  assert.ok(chunk.every((v) => v === 0.25));
+}
+const end = audioChunk(mono, 999, 1000, 100);
+assert.ok(end[0] > 0.3 && end.at(-1) < 0.00001);
+assert.equal(audioChunk(mono, 5, 5.25, 100).length, rate / 2);
+console.log("Audio looping and fade checks passed.");
