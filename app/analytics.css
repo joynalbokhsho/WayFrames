@@ -1,6 +1,10 @@
 #analytics-choice {
-  margin: 10px auto;
-  width: min(90%, 1080px);
+  position: fixed;
+  z-index: 100;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  inset-inline: 0;
+  margin: 0 auto;
+  width: min(92%, 680px);
   padding: 10px 16px;
   background: #14211e;
   color: #f4f6ef;
