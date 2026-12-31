@@ -2,6 +2,30 @@
   "name": "wayframes",
   "version": "1.1.0",
   "private": true,
+  "description": "An open-source Google Maps Timeline video maker that turns location history into animated travel films.",
+  "author": {
+    "name": "Joynal Bokhsho",
+    "url": "https://github.com/joynalbokhsho"
+  },
+  "homepage": "https://wayframes.fun",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joynalbokhsho/WayFrames.git"
+  },
+  "bugs": {
+    "url": "https://github.com/joynalbokhsho/WayFrames/issues"
+  },
+  "keywords": [
+    "wayframes",
+    "google-maps",
+    "timeline",
+    "travel",
+    "location-history",
+    "video-generator",
+    "travel-animation",
+    "interactive-map",
+    "open-source"
+  ],
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
