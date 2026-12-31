@@ -17,7 +17,7 @@ Try the **Bangladesh border demo** on the homepage before opening a personal fil
 
 > **Before you import:** Your browser reads the Timeline file and renders your exports locally. It requests map imagery and labels from EOX and OpenFreeMap. Tile requests can reveal approximate travel areas. [Read how data is handled](#privacy-and-data-flow).
 
-**New in [v1.2.0](https://github.com/joynalbokhsho/WayFrames/releases/tag/v1.2.0)** · Cinematic now handles both camera movement and pacing by default. It follows local trips closely and smooths fast pans on long journeys. For the previous look, choose **Classic** camera and **Reference** pacing. [Compare the camera settings](https://github.com/joynalbokhsho/WayFrames/wiki/Camera-and-music).
+**New in [v1.3.0](https://github.com/joynalbokhsho/WayFrames/releases/tag/v1.3.0)** · Longer films can now follow local trips more closely. Choose from five [Camera detail settings](https://github.com/joynalbokhsho/WayFrames/wiki/Camera-and-music#camera-detail) or leave **Auto** on to adapt framing to the film length.
 
 ## Screenshots
 
@@ -112,6 +112,20 @@ Open **Map and video settings** after importing a Timeline. Choose the aspect ra
 | **Cinematic** (default) | Balances distance, days with movement and geographic spread. Gives changes in map scale more time. |
 | **Reference** | Uses the original WayFrames timing curve. |
 | **Even** | Covers equal distances in equal time during the travel portion. |
+
+### Camera detail
+
+In **Map and video settings**, set **Camera** to **Cinematic** to reveal **Camera detail**. The same framing applies to the preview and downloaded video.
+
+| Camera detail | When to use it |
+| --- | --- |
+| **Auto** (default) | Start here for mixed trips. Short films show more context. Longer films can follow individual streets and local trips more closely. |
+| **Wide** | Keep more of the surrounding area visible than Auto, especially on intercity trips. |
+| **Balanced** | Keep the original 60-second Cinematic framing at any duration. |
+| **Close** | Follow the point more closely than Auto when exploring a city or commute. |
+| **Ultra close** | Request the tightest framing for fine route details. The camera can still widen during fast travel. |
+
+**Try it with the same journey.** Start at 60 seconds, pause on a local trip, then change **Seconds** to 300 and revisit the same date. Auto can now show a smaller area around the point. Switch to Balanced to compare the previous framing. Keep the aspect ratio and pacing the same for a fair comparison.
 
 ### Route, counters and recap
 
