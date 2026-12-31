@@ -131,6 +131,7 @@ export async function maps(box, progress, signal, start?) {
             if (!name) continue;
             const q = f.loadGeometry()[0][0];
             local.push({
+              rank: 45,
               name: String(name).toUpperCase(),
               x: (x + q.x / f.extent) / n,
               y: (y + q.y / f.extent) / n,
@@ -159,7 +160,7 @@ export async function maps(box, progress, signal, start?) {
     detail: detail(signal),
     failed,
     tiles: tiles.sort((a, b) => a.n - b.n),
-    labels: labels.sort((a, b) => a.rank - b.rank || a.x - b.x),
+    labels: labels.concat(local).sort((a, b) => a.rank - b.rank || a.x - b.x),
   };
 }
 

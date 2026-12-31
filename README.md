@@ -52,14 +52,14 @@ Try the **Bangladesh border demo** on the homepage before opening a personal fil
 
 ### Example: one year in 60 seconds
 
-Choose a year, set **Seconds** to **60**, and use **9:16** for a vertical story. In **Map and video settings**, choose **Follow**, **Last 7 days**, and **Monthly**. The film covers the whole year. Older lines fade as the week moves forward, while the lower distance counter accumulates throughout each calendar month and resets at the next one.
+Choose a year, set **Seconds** to **60**, and use **9:16** for a vertical story. In **Map and video settings**, choose **Cinematic**, **Last 7 days**, and **Monthly**. The film covers the whole year. Older lines fade as the week moves forward, while the lower distance counter accumulates throughout each calendar month and resets at the next one.
 
 | Setting | What it changes | Choices |
 | --- | --- | --- |
 | Travel period | Which records the project includes | A year, all time, or custom dates |
 | Route history | How much of the past route remains visible | All routes, current day, last 7 days, last 30 days |
 | Bottom counter | When the animated distance subtotal resets | Daily, weekly, monthly |
-| Pacing | How the film moves through the selected distance | Reference or Even |
+| Pacing | How the film moves through the selected distance | Cinematic, Reference or Even |
 
 ## Supported files
 
@@ -97,7 +97,8 @@ E7 coordinates are decimal degrees multiplied by 10,000,000. This example has no
 
 | Camera | Framing |
 | --- | --- |
-| **Follow** | Tracks the moving point and adjusts the view as the journey progresses. |
+| **Cinematic** | Follows local movement closely, widens after departure and returns to local framing on arrival. |
+| **Classic** | Preserves the previous Follow camera. Select Reference pacing as well to reproduce the original timing. |
 | **Centered** | Keeps the moving point in the center of the frame. |
 | **Custom** | Drag the preview or use horizontal and vertical sliders to place the point. The selected position carries into the film. |
 | **Overview** | Fits the selected route into a single wide view. |

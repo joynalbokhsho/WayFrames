@@ -1,3 +1,4 @@
+import { stabilize, cinematicLens, cinematicProgress } from "./cinematic";
 import { modeName } from "./insights";
 import { historyLayer } from "./preview";
 import { clamp, counterDistance, trailStart, inTrail } from "./story";
@@ -93,12 +94,7 @@ export function positionForDate(s, o, day) {
     b = 36;
   for (let i = 0; i < 24; i++) {
     const mid = (a + b) / 2;
-    if (
-      (o.pace === "Reference" ? pace(mid) : clamp((mid - 0.85) / 34.9)) *
-        s.km <=
-      point.km
-    )
-      a = mid;
+    if (travelProgress(s, mid, o.pace) * s.km <= point.km) a = mid;
     else b = mid;
   }
   return b / 40;
@@ -134,10 +130,7 @@ function trailEvents(s, o) {
           b = 35.75;
         for (let j = 0; j < 24; j++) {
           const mid = (a + b) / 2;
-          if (
-            (o.pace === "Reference" ? pace(mid) : (mid - 0.85) / 34.9) < target
-          )
-            a = mid;
+          if (travelProgress(s, mid, o.pace) < target) a = mid;
           else b = mid;
         }
         events.push({ time: b / 40, indices });
@@ -228,7 +221,8 @@ function fadingTrails(g: CanvasRenderingContext2D, s, o, time, frame, palette) {
   }
   g.restore();
 }
-function travelProgress(t, mode) {
+function travelProgress(s, t, mode) {
+  if (mode === "Cinematic") return cinematicProgress(s, t);
   return mode === "Reference" ? pace(t) : clamp((t - 0.85) / 34.9);
 }
 function pointAt(pts, target) {
@@ -251,48 +245,74 @@ function pointAt(pts, target) {
 type ViewSample = { x: number; y: number; width: number };
 const tracks = new WeakMap<object, Map<string, ViewSample[]>>();
 // Build a deterministic camera track on a fixed clock, independent of render
-// FPS and seek order. Every sample sees only the path drawn up to that tick.
-function trackingView(s, mode, aspect, t) {
+// FPS and seek order. Cinematic also filters the completed track.
+function trackingView(s, mode, aspect, t, modern, stable) {
   let cache = tracks.get(s);
   if (!cache) {
     cache = new Map();
     tracks.set(s, cache);
   }
-  const key = mode + ":" + aspect;
+  const key = mode + ":" + aspect + ":" + modern + ":" + stable;
   let track = cache.get(key);
   const hz = 40;
   if (!track) {
     track = [];
     const history = [];
-    const opening = 1080 / (256 * 2 ** 14);
+    const lens = modern ? cinematicLens(aspect, hz, s.km) : null;
+    const opening = modern
+      ? lens([pointAt(s.pts, 0)], 0)
+      : 1080 / (256 * 2 ** 14);
     let logWidth = Math.log(opening),
       velocity = 0;
     let cx = s.pts[0].x,
       cy = s.pts[0].y;
     for (let i = 0; i <= 40 * hz; i++) {
-      const target = travelProgress(i / hz, mode) * s.km;
+      const target = travelProgress(s, i / hz, mode) * s.km;
       const point = pointAt(s.pts, target);
       history.push(point);
       // Fade older positions out of the framing calculation instead of
       // dropping a distant extremum from the viewport in a single frame.
       let span = 0;
-      for (let j = 0; j <= Math.min(i, 4 * hz); j++) {
-        const q = history[i - j];
-        const weight = 1 - ease(clamp((j / hz - 1.6) / 2.4));
-        span = Math.max(
-          span,
-          weight * Math.hypot(point.x - q.x, (point.y - q.y) * aspect),
-        );
-      }
-      const desired = Math.log(Math.hypot(opening, span * 1.55));
+      if (!modern)
+        for (let j = 0; j <= Math.min(i, 4 * hz); j++) {
+          const q = history[i - j];
+          const weight = 1 - ease(clamp((j / hz - 1.6) / 2.4));
+          span = Math.max(
+            span,
+            weight * Math.hypot(point.x - q.x, (point.y - q.y) * aspect),
+          );
+        }
+      const desired = Math.log(
+        modern ? lens(history, i) : Math.hypot(opening, span * 1.55),
+      );
       // Damped response in log space bounds the zoom ratio per tick.
-      velocity +=
-        0.2 * (clamp((desired - logWidth) * 0.075, -0.033, 0.045) - velocity);
+      velocity += modern
+        ? 0.23 * (clamp((desired - logWidth) * 0.11, -0.078, 0.069) - velocity)
+        : 0.2 * (clamp((desired - logWidth) * 0.075, -0.033, 0.045) - velocity);
       logWidth += velocity;
       cx += (point.x - cx) * 0.12;
       cy += (point.y - cy) * 0.12;
+      // Keep room for the moving marker without dragging the map at
+      // marker speed when the route crosses a whole city in a few frames.
+      if (modern) {
+        const required = Math.max(
+          Math.abs(cx - point.x) / 0.35,
+          (Math.abs(cy - point.y) * aspect) / 0.23,
+        );
+        if (required > Math.exp(logWidth)) {
+          logWidth = Math.min(
+            Math.log(required),
+            Math.log(track[i - 1]?.width ?? opening) + 0.135,
+          );
+          velocity = Math.max(velocity, 0);
+        }
+      }
       track.push({ x: cx, y: cy, width: Math.exp(logWidth) });
     }
+    if (stable)
+      track = stabilize(track, aspect, hz, (time) =>
+        pointAt(s.pts, travelProgress(s, time, mode) * s.km),
+      );
     cache.set(key, track);
   }
   // Interpolate between completed ticks only, never the next sample.
@@ -313,7 +333,7 @@ export function camera(canvas, s, o, time, view = { x: 0, y: 0, z: 1 }) {
     U = Math.min(W, (H * 9) / 16) / 405;
   const { pts, full } = s;
   const t = time * 40,
-    progress = travelProgress(t, o.pace),
+    progress = travelProgress(s, t, o.pace),
     target = progress * s.km;
   const { lo, p, x, y } = pointAt(pts, target);
   const overview = o.camera === "Overview";
@@ -322,18 +342,36 @@ export function camera(canvas, s, o, time, view = { x: 0, y: 0, z: 1 }) {
   const fullWidth = Math.max(full.w * 1.38, ((full.h * W) / H) * 1.59, 0.00055);
   const follow = overview
     ? { ...full, width: fullWidth }
-    : trackingView(s, o.pace, W / H, t);
+    : trackingView(
+        s,
+        o.pace,
+        W / H,
+        t,
+        o.camera !== "Classic" && o.camera !== "Follow",
+        o.camera === "Cinematic",
+      );
+  const smooth = o.camera === "Cinematic";
+  const fit = follow.width;
   const width =
-    Math.exp(mix(Math.log(follow.width), Math.log(fullWidth), wide)) / view.z;
+    Math.exp(mix(Math.log(fit), Math.log(fullWidth), wide)) / view.z;
   const scale = W / width;
   // Soft limits keep the marker visible while the smoothed center catches up.
   const leash = (delta, limit) => limit * Math.tanh(delta / limit);
   // Blend screen offsets, so a distant overview center cannot pull the
   // marker outside the frame while the final zoom is still close.
   const blend = (wide * width * view.z) / fullWidth;
-  const cx = mix(x + leash(follow.x - x, follow.width * 0.29), full.x, blend);
+  const cx = mix(
+    smooth
+      ? x + clamp(follow.x - x, -fit * 0.39, fit * 0.39)
+      : x + leash(follow.x - x, follow.width * 0.29),
+    full.x,
+    blend,
+  );
   const cy = mix(
-    y + leash(follow.y - y, ((follow.width * H) / W) * 0.22),
+    smooth
+      ? y +
+          clamp(follow.y - y, ((-fit * H) / W) * 0.235, ((fit * H) / W) * 0.235)
+      : y + leash(follow.y - y, ((follow.width * H) / W) * 0.22),
     full.y,
     blend,
   );
@@ -394,6 +432,41 @@ function routeBounds(pts) {
   return blocks;
 }
 const bounds = new WeakMap<object, ReturnType<typeof routeBounds>>();
+// Fade the new period in without changing its actual counter value.
+function counterReveal(s, o, p, t) {
+  const distance =
+    o.counter === "Daily"
+      ? p.dayKm
+      : o.counter === "Weekly"
+        ? p.weekKm
+        : p.monthKm;
+  const start = p.km - distance;
+  if (start <= 0 || t < 0.85) return 1;
+  const earlier = travelProgress(s, Math.max(0, t - 0.13), o.pace) * s.km;
+  if (earlier >= start) return 1;
+  return ease(
+    clamp(
+      (travelProgress(s, t, o.pace) * s.km - start) /
+        (travelProgress(s, t, o.pace) * s.km - earlier || 1),
+    ),
+  );
+}
+const monthName = new Intl.DateTimeFormat("en", { month: "long" });
+const recaps = new WeakMap<object, { months: number; longest: number }>();
+function recapStats(s) {
+  let stats = recaps.get(s);
+  if (!stats) {
+    const months = new Set<string>();
+    let longest = 0;
+    for (const [date, d] of s.days) {
+      if (d > 0) months.add(date.slice(0, 7));
+      longest = Math.max(longest, d);
+    }
+    stats = { months: months.size, longest };
+    recaps.set(s, stats);
+  }
+  return stats;
+}
 export function draw(
   canvas,
   s,
@@ -443,10 +516,22 @@ export function draw(
   const palette = single ? [single] : colors;
 
   fadingTrails(g, s, o, time, frame, palette);
-  const nearestHistory = preview
+  const modern = o.camera !== "Classic" && o.camera !== "Follow";
+  const cachedPreview = preview && !modern;
+  const nearestHistory = cachedPreview
     ? historyLayer(canvas, g, frame, o, palette, glow)
     : null;
-  const paths = Array.from({ length: palette.length * 2 }, () => new Path2D());
+  const stride = palette.length * 2;
+  const paths = Array.from(
+    { length: stride * (modern ? 3 : 1) },
+    () => new Path2D(),
+  );
+  const tail = modern
+    ? Math.min(
+        s.km * 0.003,
+        (W / scale) * 40075 * Math.cos((p.lat * Math.PI) / 180) * 0.17,
+      )
+    : s.km * 0.003;
   // Bin segments by screen row, including the label fade radius.
   const row = (y) => Math.floor(y / (64 * U));
   const rows: number[][] = [];
@@ -455,12 +540,12 @@ export function draw(
   g.globalCompositeOperation = "lighter";
 
   let first = 1;
-  if (preview) {
+  if (cachedPreview) {
     first = Math.max(1, lo);
     while (first > 1 && target - pts[first - 2].km < s.km * 0.003) first--;
   }
-  if (!preview && !bounds.has(pts)) bounds.set(pts, routeBounds(pts));
-  const blocks = preview ? null : bounds.get(pts);
+  if (!cachedPreview && !bounds.has(pts)) bounds.set(pts, routeBounds(pts));
+  const blocks = cachedPreview ? null : bounds.get(pts);
   for (let i = first; i <= lo; i++) {
     if (blocks && (i - 1) % blockSize === 0) {
       const b = blocks[(i - 1) / blockSize];
@@ -492,13 +577,15 @@ export function draw(
     )
       continue;
 
-    if (preview && i < lo) {
+    if (cachedPreview && i < lo) {
       recent.moveTo(j, l);
       recent.lineTo(u, v);
       continue;
     }
     const ci = r.day % palette.length,
-      path = paths[ci * 2 + Number(r.dash)];
+      age = p.calendarDay - r.calendarDay,
+      band = !modern || age < 2 ? 0 : age < 14 ? 1 : 2,
+      path = paths[band * stride + ci * 2 + Number(r.dash)];
     path.moveTo(j, l);
     path.lineTo(u, v);
     if (o.labels) {
@@ -506,11 +593,11 @@ export function draw(
       for (let k = row(Math.max(0, Math.min(l, v) - 19 * U)); k <= last; k++)
         (rows[k] ??= []).push(j, l, u - j, v - l);
     }
-    if (target - q.km < s.km * 0.003) {
+    if (target - q.km < tail) {
       recent.moveTo(j, l);
       recent.lineTo(u, v);
     }
-    if (i % 8 === 0 && o.glow) {
+    if (i % 8 === 0 && o.glow && !band) {
       const id = Math.floor(u / U / 3) + ":" + Math.floor(v / U / 3);
       if (!seen.has(id)) {
         seen.add(id);
@@ -521,8 +608,11 @@ export function draw(
   }
   g.globalCompositeOperation = "source-over";
   g.lineCap = "round";
-  for (let i = 0; i < paths.length; i++) {
-    g.strokeStyle = palette[i >> 1];
+  const density = modern ? 1 / (1 + seen.size / 35) : 1;
+  for (let k = 0; k < paths.length; k++) {
+    const i = modern ? (2 - Math.floor(k / stride)) * stride + (k % stride) : k;
+    const ageAlpha = mix([1, 0.54, 0.28][Math.floor(i / stride)], 1, end);
+    g.strokeStyle = palette[(i % stride) >> 1];
     g.setLineDash(i % 2 ? [3 * U, 4 * U] : []);
     for (const [w, alpha] of [
       [7, 0.065 * o.glow],
@@ -530,7 +620,7 @@ export function draw(
       [0.92, 0.79],
     ]) {
       g.lineWidth = w * U * o.weight;
-      g.globalAlpha = alpha;
+      g.globalAlpha = alpha * ageAlpha * (w > 1 ? density : 1);
       g.stroke(paths[i]);
     }
   }
@@ -544,6 +634,26 @@ export function draw(
   g.shadowBlur = 0;
   g.globalCompositeOperation = "lighter";
   const color = palette[p.day % palette.length];
+  if (modern && end < 1) {
+    g.save();
+    g.globalAlpha = 0.9 * (1 - end);
+    g.strokeStyle = "#ffffff";
+    g.lineWidth = 1.1 * U;
+    g.beginPath();
+    g.arc(X(x), Y(y), 4.5 * U, 0, Math.PI * 2);
+    g.stroke();
+    g.restore();
+  }
+  if (modern && t < 1.6) {
+    g.save();
+    g.globalAlpha = 1 - t / 1.6;
+    g.strokeStyle = color;
+    g.lineWidth = 1.6 * U;
+    g.beginPath();
+    g.arc(X(x), Y(y), (5 + t * 15) * U, 0, Math.PI * 2);
+    g.stroke();
+    g.restore();
+  }
   g.globalAlpha = (1 - end) * Math.min(1, o.glow);
   for (const radius of [24 + 3 * Math.sin(t * 4), 13, 5])
     g.drawImage(
@@ -578,8 +688,56 @@ export function draw(
   }
   if (o.labels) {
     const boxes = [];
-    const opening = map?.startName && t < 2.4;
-    if (opening) {
+    const widthKm = (W / scale) * 40075 * Math.cos((p.lat * Math.PI) / 180);
+    const opening = map?.startName && t < (modern ? 1.2 : 2.4);
+    let featured = "";
+    if (modern && t < 35.75) {
+      // Only identify places close to the actual marker. At regional
+      // scales prefer cities; never assign the nearest distant town.
+      const radius = Math.min(W * 0.14, (W * 8) / widthKm);
+      // A name should not flash for one frame on a fast pass-through.
+      const prior = pointAt(pts, travelProgress(s, t - 0.12, o.pace) * s.km);
+      let best = radius,
+        nearest = null;
+      for (const label of map?.labels || []) {
+        if (label.rank >= 40 && widthKm > 35) continue;
+        const dx = (label.x - x) * scale,
+          dy = (label.y - y) * scale;
+        if (Math.abs(dx) > best || Math.abs(dy) > best) continue;
+        const distance = Math.max(
+          Math.hypot(dx, dy),
+          Math.hypot(label.x - prior.x, label.y - prior.y) * scale * 0.65,
+        );
+        if (distance < best) {
+          nearest = label;
+          best = distance;
+        }
+      }
+      featured = opening ? map.startName : nearest?.name;
+      if (featured) {
+        const alpha = opening
+          ? 1 - ease(clamp((t - 0.85) / 0.35))
+          : ease(clamp((radius - best) / (0.4 * radius))) *
+            ease(clamp((t - 1.2) / 0.25));
+        const u = clamp(X(x), W * 0.26, W * 0.74);
+        const v = Y(y) > H * 0.42 ? Y(y) - 30 * U : Y(y) + 35 * U;
+        if (v > H * 0.31 && v < H * 0.78) {
+          boxes.push({ u, v });
+          g.save();
+          g.font = "700 " + 12 * U + "px Montserrat Variable, sans-serif";
+          const w = Math.min(W * 0.46, g.measureText(featured).width) + 16 * U;
+          g.globalAlpha = alpha;
+          g.fillStyle = "#071913df";
+          g.beginPath();
+          g.roundRect(u - w / 2, v - 16 * U, w, 22 * U, 7 * U);
+          g.fill();
+          g.restore();
+          text(featured, u, v, 12, 700, "center", alpha, W * 0.46);
+        }
+      }
+    }
+    if (modern && end < 1) boxes.push({ u: X(x), v: Y(y) });
+    if (opening && !modern) {
       const u = clamp(X(pts[0].x), W * 0.24, W * 0.76),
         v = clamp(Y(pts[0].y) - 28 * U, H * 0.34, H * 0.76);
       if (v > H * 0.31 && v < H * 0.8) {
@@ -597,7 +755,16 @@ export function draw(
       }
     }
     for (const label of map?.labels || []) {
-      if (opening && label.name === map.startName) continue;
+      if ((opening && label.name === map.startName) || label.name === featured)
+        continue;
+      if (modern && boxes.some((b) => b.name === label.name)) continue;
+      if (
+        modern &&
+        ((label.rank >= 40 && widthKm > 35) ||
+          (label.rank >= 20 && widthKm > 180) ||
+          boxes.length >= 7)
+      )
+        continue;
       if (label.rank >= 20 && boxes.length >= 4) break;
       const u = X(label.x),
         v = Y(label.y);
@@ -605,7 +772,7 @@ export function draw(
         u < 28 * U ||
         u > W - 24 * U ||
         v < H * 0.32 ||
-        v > H * 0.81 ||
+        v > H * (modern && o.recap && t >= 35.75 ? 0.73 : 0.81) ||
         boxes.some(
           (b) => Math.abs(b.u - u) < 81 * U && Math.abs(b.v - v) < 36 * U,
         )
@@ -626,8 +793,17 @@ export function draw(
         ease(clamp((19 - Math.sqrt(nearest) / U) / 8)) *
         ease(clamp(Math.min(v - H * 0.32, H * 0.81 - v) / (18 * U)));
       if (opacity < 0.04) continue;
-      boxes.push({ u, v });
-      text(label.name, u, v - 6 * U, 9, 680, "center", opacity, 90 * U);
+      boxes.push({ u, v, name: label.name });
+      text(
+        label.name,
+        u,
+        v - 6 * U,
+        modern ? 10 : 9,
+        680,
+        "center",
+        opacity,
+        modern ? 80 * U : 90 * U,
+      );
     }
   }
   const dist = (d) =>
@@ -706,6 +882,27 @@ export function draw(
           Math.sin((Math.PI * phase) / 0.45),
         );
     }
+  } else if (modern && o.recap && !(o.handle.trim() && o.outro && t > 37.35)) {
+    const stats = recapStats(s);
+    const items = [
+      pts.at(-1).cityCount
+        ? pts.at(-1).cityCount + " cities & towns"
+        : s.days.size + " recorded days",
+      ...(o.distance ? ["Longest day · " + dist(stats.longest)] : []),
+      stats.months + (stats.months === 1 ? " active month" : " active months"),
+    ];
+    items.forEach((item, i) => {
+      const fade = ease(clamp((t - 35.85 - i * 0.35) / 0.45));
+      text(
+        item,
+        W / 2,
+        H * (0.775 + i * 0.048) + 5 * U * (1 - fade),
+        13,
+        720,
+        "center",
+        fade,
+      );
+    });
   } else if (o.recap && !(o.handle.trim() && o.outro && t > 37.35)) {
     g.fillStyle = "#071b17df";
     g.fillRect(0, H * 0.38, W, H * 0.24);
@@ -759,17 +956,41 @@ export function draw(
     instagram(W - 36 * U, H * 0.256, 11 * U);
     text("@" + handle, W - 24 * U, H * 0.294, 11, 750, "right");
   }
-  if (o.distance && t < 36.5) {
+  if (o.distance && t < (modern ? 35.75 : 36.5)) {
     const d = counterDistance(p, target, o.counter) * (o.miles ? 0.621371 : 1);
 
+    const reveal = modern ? counterReveal(s, o, p, t) : 1;
+    if (modern) {
+      const title =
+        o.counter === "Daily"
+          ? "Today's distance"
+          : o.counter === "Weekly"
+            ? "This week's distance"
+            : monthName.format(new Date(p.date + "T12:00:00")) + " distance";
+
+      text(
+        title.toUpperCase(),
+        W / 2,
+        H * 0.846,
+        10,
+        680,
+        "center",
+        0.65 + 0.35 * reveal,
+      );
+    }
     text(
-      "+" + d.toFixed(1) + (o.miles ? " mi" : " km"),
+      "+" +
+        d.toLocaleString("en-US", {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        }) +
+        (o.miles ? " mi" : " km"),
       W / 2,
-      H * 0.876,
+      H * (modern ? 0.886 : 0.876) + 4 * U * (1 - reveal),
       23,
       800,
       "center",
-      clamp((36.5 - t) * 3),
+      clamp((36.5 - t) * 3) * (0.4 + 0.6 * reveal),
     );
   }
   if (handle && o.outro && t > 37.35) {

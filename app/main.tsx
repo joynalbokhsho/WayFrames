@@ -35,9 +35,9 @@ const sample = demo(),
     cache: true,
     format: "MP4",
     ratio: "9:16",
-    pace: "Reference",
+    pace: "Cinematic",
     style: "Satellite",
-    camera: "Follow",
+    camera: "Cinematic",
     pointX: 50,
     pointY: 50,
     color: "Multi",
@@ -56,7 +56,7 @@ const sample = demo(),
     placeOverlay: false,
     travelOverlay: false,
     milestones: false,
-    recap: false,
+    recap: true,
     volume: 65,
     from: "",
     to: "",
@@ -885,10 +885,15 @@ function App() {
                 <details>
                   <summary>Map and video settings</summary>
                   <div className="grid">
-                    {select("pace", "Pacing", ["Reference", "Even"])}
+                    {select("pace", "Pacing", [
+                      "Cinematic",
+                      "Reference",
+                      "Even",
+                    ])}
                     {select("style", "Map", ["Satellite", "Dark", "Light"])}
                     {select("camera", "Camera", [
-                      "Follow",
+                      "Cinematic",
+                      "Classic",
                       "Centered",
                       "Custom",
                       "Overview",
