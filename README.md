@@ -17,6 +17,8 @@ Try the **Bangladesh border demo** on the homepage before opening a personal fil
 
 > **Before you import:** Your browser reads the Timeline file and renders your exports locally. It requests map imagery and labels from EOX and OpenFreeMap. Tile requests can reveal approximate travel areas. [Read how data is handled](#privacy-and-data-flow).
 
+**New in [v1.2.0](https://github.com/joynalbokhsho/WayFrames/releases/tag/v1.2.0)** · Cinematic now handles both camera movement and pacing by default. It follows local trips closely and smooths fast pans on long journeys. For the previous look, choose **Classic** camera and **Reference** pacing. [Compare the camera settings](https://github.com/joynalbokhsho/WayFrames/wiki/Camera-and-music).
+
 ## Screenshots
 
 ![WayFrames homepage with the Bangladesh demo map](docs/wayframes-hero.jpeg)
@@ -52,7 +54,7 @@ Try the **Bangladesh border demo** on the homepage before opening a personal fil
 
 ### Example: one year in 60 seconds
 
-Choose a year, set **Seconds** to **60**, and use **9:16** for a vertical story. In **Map and video settings**, choose **Cinematic**, **Last 7 days**, and **Monthly**. The film covers the whole year. Older lines fade as the week moves forward, while the lower distance counter accumulates throughout each calendar month and resets at the next one.
+Choose a year, set **Seconds** to **60**, and use **9:16** for a vertical story. In **Map and video settings**, set **Camera** and **Pacing** to **Cinematic**, **Route history** to **Last 7 days**, and **Bottom counter** to **Monthly**. The film covers the whole year. Older lines fade as the week moves forward, while the lower distance counter accumulates throughout each calendar month and resets at the next one.
 
 | Setting | What it changes | Choices |
 | --- | --- | --- |
@@ -95,16 +97,30 @@ E7 coordinates are decimal degrees multiplied by 10,000,000. This example has no
 
 ## Camera, route, and audio controls
 
-| Camera | Framing |
-| --- | --- |
-| **Cinematic** | Follows local movement closely, widens after departure and returns to local framing on arrival. |
-| **Classic** | Preserves the previous Follow camera. Select Reference pacing as well to reproduce the original timing. |
-| **Centered** | Keeps the moving point in the center of the frame. |
-| **Custom** | Drag the preview or use horizontal and vertical sliders to place the point. The selected position carries into the film. |
-| **Overview** | Fits the selected route into a single wide view. |
+Open **Map and video settings** after importing a Timeline. Choose the aspect ratio first. **Camera** controls what fits in the frame. **Pacing** controls how much of the journey plays each second. You can change either independently.
 
-- **Map and route:** Choose Satellite, Dark, or Light. Use multiple route colors or a single color, then adjust line width, glow, and nearby place labels.
-- **Video insights:** Add available city and country information, travel mode, distance milestones, and a final summary. You can also show the date, switch to miles, or include a social handle in the outro.
+| Camera | How it frames the journey | Try it for |
+| --- | --- | --- |
+| **Cinematic** (default) | Tracks nearby movement closely, widens for long trips and eases back in on arrival. The point can move within the frame to smooth out turns. | A year with local trips and long journeys |
+| **Classic** | Uses the previous Follow camera. Pair it with Reference pacing for the earlier timing. | Matching an older film |
+| **Centered** | Keeps the moving point in the middle as the map moves underneath. | Following a single route |
+| **Custom** | Drag the preview or use the Horizontal and Vertical sliders to position the point in the exported film. | Leaving room for captions |
+| **Overview** | Fits the whole selected route into a fixed view while the line advances. | Comparing distant destinations |
+
+| Pacing | How it allocates time |
+| --- | --- |
+| **Cinematic** (default) | Balances distance, days with movement and geographic spread. Gives changes in map scale more time. |
+| **Reference** | Uses the original WayFrames timing curve. |
+| **Even** | Covers equal distances in equal time during the travel portion. |
+
+### Route, counters and recap
+
+- **Route history** starts on **All routes**. Choose **Current day**, **Last 7 days** or **Last 30 days** to reduce overlapping lines. Older lines fade as the trail advances. The selected travel period still determines the film and reports.
+- **Bottom counter** starts on **Monthly**. Choose **Daily**, **Weekly** or **Monthly** to reset the animated subtotal at the start of each day, Monday or month. The overall distance keeps accumulating.
+- **Video insights → Final travel summary** is on by default. With Cinematic, the recap shows estimated cities and towns or recorded days, the longest day's distance when Distance is on, and active months. Turn it off for a simpler ending.
+
+- **Map and route:** Choose Satellite, Dark, or Light. Pick Multi, Lime, Cyan, Gold, Orange, or Pink for the route. Reduce Line width and Glow on busy routes or turn off Place names to hide nearby labels.
+- **Video insights:** Add available city and country information, travel mode and distance milestones. You can also show the date, switch to miles, or include a social handle in the outro.
 - **Music:** Adventure is enabled by default. Choose Cinematic, Emotional, Horizon, Relaxing, or a custom audio file your browser can decode. Adjust the volume or turn music off. Short tracks crossfade when they repeat, and the film has opening and closing fades.
 - **Playback:** Preview speed and zoom help you inspect the route. Set **Seconds** to change the exported duration. Moving the preview offscreen or leaving the tab pauses the preview and music. Returning resumes playback only if it was playing before.
 
