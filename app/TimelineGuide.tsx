@@ -250,6 +250,7 @@ function Phone({ step, index, ios }) {
             cx="179"
             cy="57"
             r="17"
+            className="guide-tap"
             fill="#fff2ae"
             stroke="#ffaa00"
             strokeWidth="2"
@@ -351,6 +352,7 @@ function Phone({ step, index, ios }) {
                   cx="172"
                   cy="17.5"
                   r="10"
+                  className="guide-tap"
                   fill="#bbb681"
                   stroke="#e7dc92"
                   strokeWidth="4"
@@ -378,6 +380,7 @@ function Phone({ step, index, ios }) {
           </text>
           <path d="M16 404H137" stroke="#2677ff" />
           <rect
+            className="guide-tap"
             x="141"
             y="375"
             width="56"
@@ -405,20 +408,65 @@ function Phone({ step, index, ios }) {
     </svg>
   );
 }
-export function TimelineGuide({ ios }) {
+export const TimelineGuide = React.memo(function TimelineGuide({
+  ios,
+}: {
+  ios: boolean;
+}) {
+  const ref = React.useRef<HTMLOListElement>(null);
+  const [current, stepTo] = React.useState(0);
+  const steps = ios ? apple : android;
+  React.useEffect(() => stepTo(0), [ios]);
   return (
-    <ol
-      key={String(ios)}
-      className="phone-guide"
-      aria-label="Timeline export steps"
-      tabIndex={0}
-    >
-      {(ios ? apple : android).map((step, index) => (
-        <li key={index}>
-          <Phone step={step} index={index} ios={ios} />
-          {step.caption}
-        </li>
-      ))}
-    </ol>
+    <>
+      <ol
+        key={String(ios)}
+        ref={ref}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          const stride =
+            (el.children[1] as HTMLElement).offsetLeft -
+            (el.children[0] as HTMLElement).offsetLeft;
+          if (stride)
+            stepTo(
+              el.scrollLeft + el.clientWidth >= el.scrollWidth - 1
+                ? steps.length - 1
+                : Math.round(el.scrollLeft / stride),
+            );
+        }}
+        className="phone-guide"
+        aria-label="Timeline export steps"
+        tabIndex={0}
+      >
+        {(ios ? apple : android).map((step, index) => (
+          <li key={index}>
+            <b className="step-index">Step {index + 1}</b>
+            <Phone step={step} index={index} ios={ios} />
+            {step.caption}
+          </li>
+        ))}
+      </ol>
+      <div className="step-nav">
+        Swipe for steps
+        {steps.map((_, i) => (
+          <button
+            key={i}
+            aria-label={"Step " + (i + 1)}
+            aria-current={current === i ? "step" : undefined}
+            onClick={() => {
+              const el = ref.current;
+              el.scrollTo({
+                left:
+                  (el.children[i] as HTMLElement).offsetLeft -
+                  (el.children[0] as HTMLElement).offsetLeft,
+                behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+                  ? "instant"
+                  : "smooth",
+              });
+            }}
+          />
+        ))}
+      </div>
+    </>
   );
-}
+});

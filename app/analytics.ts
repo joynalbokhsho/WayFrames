@@ -54,10 +54,9 @@ if (analyticsEnabled) {
   panel.id = "analytics-choice";
   panel.setAttribute("aria-label", "Optional analytics");
   panel.innerHTML = `
-    <p>Allow Google Analytics cookies to measure visits and completed renders?
-    Your Timeline stays on your device. <a href="/privacy/#google-analytics" target="_blank" rel="noopener">Privacy Policy</a></p>
+    <p>Allow Google Analytics cookies to measure visits and video renders? <a href="/privacy/#google-analytics" target="_blank" rel="noopener">Privacy Policy</a></p>
     <button type="button">Decline</button><button type="button">Allow</button>`;
-  document.body.append(panel);
+  document.body.prepend(panel);
   let trigger: HTMLElement | null = null;
   function sync(choice: string | null) {
     panel.hidden = choice === "yes" || choice === "no";
@@ -71,6 +70,7 @@ if (analyticsEnabled) {
     }
     sync(choice);
     trigger?.focus();
+    trigger = null;
   }
   const [decline, accept] = panel.querySelectorAll("button");
   decline.onclick = () => choose("no");
@@ -79,6 +79,7 @@ if (analyticsEnabled) {
   document.addEventListener("click", event => {
     if (!(event.target instanceof HTMLElement) || !event.target.matches("[data-analytics]")) return;
     trigger = event.target;
+    trigger.closest("footer")?.before(panel);
     panel.hidden = false;
     (allowed ? accept : decline).focus();
   });

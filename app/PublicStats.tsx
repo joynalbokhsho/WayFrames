@@ -10,6 +10,7 @@ const labels = {
   renders: "Videos rendered",
 };
 type Stats = Record<keyof typeof labels, number> & {
+  history?: Partial<Record<keyof typeof labels, number>>[];
   countries?: Record<string, number>;
   countryPeriods?: CountryPeriods;
 };
@@ -52,17 +53,79 @@ export async function recordRender() {
 }
 
 const format = new Intl.NumberFormat("en-US");
-export function PublicStats() {
+function Trend({
+  stats,
+  metric,
+}: {
+  stats: Stats;
+  metric: keyof typeof labels;
+}) {
+  const points = (stats.history ?? []).map((item) => item[metric]);
+  const prior = points.at(-1);
+  const values = [...points, stats[metric]].filter(Number.isFinite);
+  if (values.length < 2) return null;
+  const lo = Math.min(...values),
+    hi = Math.max(...values);
+  const change = prior > 0 ? ((stats[metric] - prior) * 100) / prior : null;
+  const period = metric === "weekly" ? "last week" : "yesterday";
+  return (
+    <div className="trend">
+      <svg
+        viewBox="0 0 100 24"
+        role="img"
+        aria-label={
+          labels[metric] + " snapshots, oldest first: " + values.join(", ")
+        }
+      >
+        <polyline
+          stroke="currentColor"
+          strokeWidth="2"
+          fill="none"
+          points={values
+            .map((v, i) =>
+              [
+                2 + (96 * i) / (values.length - 1),
+                hi === lo ? 12 : 22 - (20 * (v - lo)) / (hi - lo),
+              ].join(","),
+            )
+            .join(" ")}
+        />
+      </svg>
+      {change != null && (
+        <small>
+          {change > 0 ? "+" : ""}
+          {change.toFixed(1)}% vs {period}
+        </small>
+      )}
+    </div>
+  );
+}
+export const PublicStats = React.memo(function PublicStats({
+  exporting,
+}: {
+  exporting: boolean;
+}) {
+  const [pending, wait] = useState(!local);
+  const [updated, stamp] = useState("");
+  const [compact, shorten] = useState(false);
   const [stats, setStats] = useState<Stats | null>(null);
   useEffect(() => {
     if (local) return;
-    const receive = (event: CustomEvent<Stats & { preserveLive: boolean }>) =>
+    const receive = (event: CustomEvent<Stats & { preserveLive: boolean }>) => {
+      if (!event.detail.preserveLive)
+        stamp(
+          new Date().toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        );
       setStats((previous) => ({
         ...event.detail,
         countries: event.detail.preserveLive
           ? previous?.countries
           : event.detail.countries,
       }));
+    };
     window.addEventListener("wayframe:counts", receive);
     let id: string = crypto.randomUUID();
     try {
@@ -83,7 +146,7 @@ export function PublicStats() {
         );
       }
     };
-    void refresh();
+    void refresh().finally(() => wait(false));
     const timer = setInterval(refresh, 60000);
     document.addEventListener("visibilitychange", refresh);
     return () => {
@@ -92,9 +155,28 @@ export function PublicStats() {
       window.removeEventListener("wayframe:counts", receive);
     };
   }, []);
-  if (!stats) return null;
+  if (!stats)
+    return pending ? (
+      <section
+        className="public-stats pending"
+        aria-label="Loading visitor counts"
+      >
+        {Object.values(labels).map((label) => (
+          <div key={label}>
+            <i />
+            {label}
+          </div>
+        ))}
+      </section>
+    ) : null;
   return (
     <>
+      <div className="stats-heading">
+        <b>WayFrames activity</b>
+        <button aria-pressed={compact} onClick={() => shorten(!compact)}>
+          Compact numbers
+        </button>
+      </div>
       <section className="public-stats" aria-label="WayFrames activity">
         {(Object.keys(labels) as (keyof typeof labels)[]).map((k, i) => (
           <div key={k}>
@@ -118,18 +200,32 @@ export function PublicStats() {
                 }
               />
             </svg>
-            <Count value={stats[k]} />
+            {compact || exporting ? (
+              <span aria-hidden="true">
+                {compact
+                  ? Intl.NumberFormat("en", {
+                      notation: "compact",
+                      maximumFractionDigits: 1,
+                    }).format(stats[k])
+                  : format.format(stats[k])}
+              </span>
+            ) : (
+              <Count value={stats[k]} />
+            )}
             <small>
               {labels[k]}
               <span className="count-readable"> {format.format(stats[k])}</span>
             </small>
+            <Trend stats={stats} metric={k} />
           </div>
         ))}
       </section>
       <LiveVisitors
+        updated={updated}
+        exporting={exporting}
         countries={stats.countries}
         periods={stats.countryPeriods}
       />
     </>
   );
-}
+});

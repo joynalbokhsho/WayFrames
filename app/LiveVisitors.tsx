@@ -4,6 +4,7 @@ import atlasUrl from "world-atlas/countries-50m.json?url";
 import codes from "i18n-iso-countries/codes.json";
 import { Count } from "./Count";
 import "./live.css";
+import { screen } from "./Polish";
 
 const flags = import.meta.glob<string>(
   "../node_modules/flag-icons/flags/4x3/*.svg",
@@ -90,11 +91,17 @@ export type CountryPeriods = Record<Exclude<Range, "realtime">, Countries>;
 
 export function LiveVisitors({
   countries,
+  updated,
+  exporting,
   periods,
 }: {
+  updated: string;
+  exporting: boolean;
   countries?: Countries;
   periods?: CountryPeriods;
 }) {
+  const world = useRef<HTMLElement>(null);
+  const previous = useRef<{ range: Range; data: Countries }>(null);
   const [range, setRange] = useState<Range>("realtime");
   const canvas = useRef<HTMLCanvasElement>(null);
   const [positions, setPositions] = useState<Map<string, Point>>();
@@ -131,11 +138,15 @@ export function LiveVisitors({
       controller.abort();
     };
   }, [ready]);
+  useEffect(() => {
+    previous.current = { range, data };
+  }, [range, data]);
   if (!ready) return null;
   const rows = Object.entries(data ?? {}).sort(
     ([a, x], [b, y]) =>
       Number(a === "ZZ") - Number(b === "ZZ") || y - x || a.localeCompare(b),
   );
+  const countryCount = rows.filter(([code]) => code !== "ZZ").length;
   const total = rows.reduce((sum, [, n]) => sum + n, 0);
   const label = (code: string) =>
     code === "ZZ" ? "Unknown" : (names.of(code) ?? code);
@@ -143,11 +154,15 @@ export function LiveVisitors({
     ? selected
     : rows.find(([code]) => code !== "ZZ")?.[0];
   return (
-    <section className="live-world" aria-label="Visitors by country">
+    <section
+      ref={world}
+      className="live-world"
+      aria-label="Visitors by country"
+    >
       <div className="live-heading">
         <div>
           <small>
-            {realtime ? (
+            {realtime && data ? (
               <>
                 <i /> LIVE · LAST 30 MINUTES
               </>
@@ -166,7 +181,15 @@ export function LiveVisitors({
             (data ? format.format(total) + " visitors" : "Unavailable")
           }
         >
-          {data ? <Count value={total} /> : <span>—</span>}{" "}
+          {data ? (
+            exporting ? (
+              format.format(total)
+            ) : (
+              <Count value={total} />
+            )
+          ) : (
+            <span>—</span>
+          )}{" "}
           <span>{total === 1 ? "visitor" : "visitors"}</span>
         </div>
       </div>
@@ -186,17 +209,67 @@ export function LiveVisitors({
           </button>
         ))}
       </div>
+      <div className="map-meta">
+        <span>
+          {data && (
+            <>
+              {countryCount} {countryCount === 1 ? "country" : "countries"} ·
+              Updated {updated}
+            </>
+          )}
+        </span>
+        <button onClick={() => screen(world.current)}>
+          <span className="screen-open">Expand map</span>
+          <span className="screen-close">Exit full screen</span>
+        </button>
+      </div>
       <div className="live-layout">
         <div>
-          <div className="live-map" hidden={failed} aria-hidden="true">
+          <div className="live-map" hidden={failed}>
             <canvas ref={canvas} width="1440" height="600" />
             {rows.map(([code, n]) => {
               const pos = positions?.get(code);
               if (!pos) return null;
               return (
                 <i
-                  key={code}
-                  className={code === active ? "lit" : ""}
+                  key={range + code + n}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={label(code) + ", " + n + " visitors"}
+                  aria-pressed={active === code}
+                  onMouseEnter={() => select(code)}
+                  onFocus={() => select(code)}
+                  onClick={() => {
+                    select(code);
+                    if (!expanded && rows.findIndex(([c]) => c === code) >= 5)
+                      setExpanded(true);
+                    requestAnimationFrame(() => {
+                      const list = world.current?.querySelector(".live-list");
+                      const item = list?.querySelector<HTMLElement>(
+                        '[aria-pressed="true"]',
+                      );
+                      if (item && list.scrollHeight > list.clientHeight)
+                        list.scrollTop +=
+                          item.getBoundingClientRect().top -
+                          list.getBoundingClientRect().top -
+                          list.clientHeight / 2 +
+                          item.clientHeight / 2;
+                    });
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      e.currentTarget.click();
+                    }
+                  }}
+                  className={
+                    (code === active ? "lit" : "") +
+                    (previous.current?.range === range &&
+                    previous.current.data &&
+                    (previous.current.data[code] ?? 0) < n
+                      ? " increased"
+                      : "")
+                  }
                   style={{
                     left: pos[0] + "%",
                     top: pos[1] + "%",
@@ -207,6 +280,12 @@ export function LiveVisitors({
             })}
           </div>
           <p>
+            {active && (
+              <strong key={range + active} className="map-focus">
+                {label(active)} · {format.format(data[active])} ·{" "}
+                {Math.round((100 * data[active]) / total)}%
+              </strong>
+            )}
             {failed ? "Map unavailable. " : ""}
             {realtime
               ? "Approximate countries by network location · Updated every minute"
@@ -241,6 +320,8 @@ export function LiveVisitors({
               <button
                 key={code}
                 type="button"
+                onMouseEnter={() => select(code)}
+                onFocus={() => select(code)}
                 aria-pressed={active === code}
                 onClick={() => select(code)}
               >

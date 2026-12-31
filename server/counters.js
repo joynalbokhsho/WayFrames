@@ -100,6 +100,21 @@ if action=='render' and redis.call('SET',KEYS[6],'1','NX','EX',604800) then
  redis.call('INCR',KEYS[4])
 end
 result[4]=tonumber(redis.call('GET',KEYS[4])) or 0
+-- Only aggregate counts. Expire daily and weekly snapshots independently.
+if ARGV[6] then
+ local day=tonumber(ARGV[6])
+ local week=tonumber(ARGV[7])
+ local daily='wayframe:trend:day:'
+ local weekly='wayframe:trend:week:'
+ redis.call('SET',daily..day,result[1]..','..result[3]..','..result[4],'EX',777600)
+ redis.call('SET',weekly..week,result[2],'EX',5443200)
+ local keys={}
+ for i=7,1,-1 do
+  table.insert(keys,daily..(day-i))
+  table.insert(keys,weekly..(week-i*7))
+ end
+ result[8]=redis.call('MGET',unpack(keys))
+end
 return result`;
 // Sorted sets contain browser IDs scored by last activity. The reverse
 // lookup moves a returning browser between countries in one atomic step.
@@ -233,6 +248,8 @@ export function endpoint(action) {
         action === "visit" ? 120 : 30,
         randomUUID(),
         country,
+        Date.parse(day) / 86400000,
+        Date.parse(week) / 86400000,
       );
       if (!counts) return res.status(429).end();
       const [today, weekly, total, renders, dailyRows, weeklyRows, totalRows] =
@@ -256,6 +273,17 @@ export function endpoint(action) {
         renders: Number(renders),
         countries,
         countryPeriods,
+        history: Array.from({ length: 7 }, (_, i) => {
+          const [today, total, renders] =
+            counts[7]?.[2 * i]?.split(",").map(Number) ?? [];
+          const value = counts[7]?.[2 * i + 1];
+          return {
+            today,
+            total,
+            renders,
+            weekly: value == null ? undefined : Number(value),
+          };
+        }),
       });
     } catch {
       return res.status(503).end();

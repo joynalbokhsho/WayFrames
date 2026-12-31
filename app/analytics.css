@@ -1,11 +1,7 @@
 #analytics-choice {
-  position: fixed;
-  z-index: 100;
-  bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(92%, 680px);
-  padding: 16px;
+  margin: 10px auto;
+  width: min(90%, 1080px);
+  padding: 10px 16px;
   background: #14211e;
   color: #f4f6ef;
   border: 1px solid #426052;
@@ -16,7 +12,8 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px;
+  justify-content: center;
 }
 #analytics-choice p {
   flex: 1 1 300px;

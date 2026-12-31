@@ -3,7 +3,14 @@ import { analyticsEnabled, trackRender } from "./analytics";
 import { PublicStats, recordRender } from "./PublicStats";
 import { TimelineGuide } from "./TimelineGuide";
 import { pruneTiles } from "./tileStore";
-import { defaultTrack, tracks, loadMusic, rate as sampleRate, offset, level } from "./music";
+import {
+  defaultTrack,
+  tracks,
+  loadMusic,
+  rate as sampleRate,
+  offset,
+  level,
+} from "./music";
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
@@ -14,6 +21,8 @@ import { maps } from "./maps";
 import { camera, draw, positionForDate } from "./render";
 import { dimensions } from "./dimensions";
 import "./style.css";
+import "./polish.css";
+import { Extras, Trust, FAQs, BadgeLinks, screen, clock } from "./Polish";
 
 const sample = demo(),
   initial = {
@@ -156,7 +165,12 @@ function App() {
     [pos, seek] = useState(0),
     [speed, rate] = useState(1),
     [customView, move] = useState(origin),
-    [ios, phone] = useState(false),
+    [muted, mute] = useState(false),
+    [ios, phone] = useState(
+      () =>
+        /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1),
+    ),
     [watchingGuide, setWatchingGuide] = useState(false),
     [retry, again] = useState(0);
   const canvas = useRef<HTMLCanvasElement>(null),
@@ -165,7 +179,8 @@ function App() {
     at = useRef(0);
   // Visibility controls only the live preview. Export uses its own frame clock.
   const exporting = pct >= 0;
-  const play = wantsPlayback && foreground && inView && !exporting && !watchingGuide;
+  const play =
+    wantsPlayback && foreground && inView && !exporting && !watchingGuide;
   const view = o.camera === "Custom" ? customView : origin;
   const canDrag = !!rows && o.camera === "Custom" && pct < 0;
   const years = useMemo(
@@ -239,6 +254,7 @@ function App() {
       document.removeEventListener("visibilitychange", visibilityChanged);
     };
   }, []);
+  const [demoAudio, enableAudio] = useState(false);
   const [musicError, setMusicError] = useState("");
   useEffect(() => {
     const node = volumeNode.current;
@@ -252,7 +268,8 @@ function App() {
   useEffect(() => {
     setMusicError("");
     if (
-      !rows ||
+      (!rows && !demoAudio) ||
+      muted ||
       !o.music ||
       !play ||
       !map ||
@@ -317,7 +334,18 @@ function App() {
       volumeNode.current?.disconnect();
       volumeNode.current = null;
     };
-  }, [rows, o.music, o.track, o.audioFile, play, map, speed, o.duration]);
+  }, [
+    rows,
+    muted,
+    demoAudio,
+    o.music,
+    o.track,
+    o.audioFile,
+    play,
+    map,
+    speed,
+    o.duration,
+  ]);
   const jump = React.useCallback((v) => {
     at.current = v;
     seek(v);
@@ -534,18 +562,30 @@ function App() {
     sec = Math.floor(pos * Math.max(5, o.duration));
   return (
     <>
-      <header>
+      <header id="top" data-exporting={exporting}>
         <strong>
           <i>⌁</i> WayFrames
         </strong>
         <nav className="top-links" aria-label="Project and social links">
-          <a href="https://github.com/joynalbokhsho/WayFrames" target="_blank" rel="noopener noreferrer">
+          <a
+            href="https://github.com/joynalbokhsho/WayFrames"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             GitHub
           </a>
-          <a href="https://facebook.com/joynal.official" target="_blank" rel="noopener noreferrer">
+          <a
+            href="https://facebook.com/joynal.official"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             Facebook
           </a>
-          <a href="https://instagram.com/jo_jo.503" target="_blank" rel="noopener noreferrer">
+          <a
+            href="https://instagram.com/jo_jo.503"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             Instagram
           </a>
         </nav>
@@ -554,6 +594,9 @@ function App() {
             disabled={pct >= 0}
             onClick={() => {
               setRows(null);
+              mute(false);
+              enableAudio(false);
+              jump(0);
               set(initial);
               msg("");
               toggle(true);
@@ -566,13 +609,26 @@ function App() {
           <a href="#guide">How to export</a>
         )}
       </header>
-      <main id="app">
+      <main id="app" className={!rows ? "landing" : ""}>
         <section>
           {!rows ? (
             <>
               <div className="eyebrow">
                 GOOGLE MAPS TIMELINE &nbsp; / &nbsp; VIDEO MAKER
               </div>
+              <svg
+                className="sky-route"
+                viewBox="0 0 480 160"
+                aria-hidden="true"
+              >
+                <path
+                  d="M5 142 Q140 45 258 97 T466 14"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeDasharray="5 8"
+                />
+                <circle cx="466" cy="14" r="5" fill="currentColor" />
+              </svg>
               <h1 className="hero-title">
                 <span>Every mile,</span>
                 <br />
@@ -585,25 +641,34 @@ function App() {
               <label
                 className="drop"
                 aria-busy={busy}
-                onDragOver={(e) => e.preventDefault()}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.currentTarget.classList.add("hovering");
+                }}
+                onDragLeave={(e) =>
+                  e.currentTarget.classList.remove("hovering")
+                }
                 onDrop={(e) => {
                   e.preventDefault();
+                  e.currentTarget.classList.remove("hovering");
                   read(e.dataTransfer.files);
                 }}
               >
                 <div className="filemark">.json</div>
                 <span className="primary" role="status">
-                  {busy ? <span className="import-spinner" aria-hidden="true" /> : (
-                  <svg
-                    width="23"
-                    height="23"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.3"
-                  >
-                    <path d="M12 16V3m-6 6 6-6 6 6M3 14v6h18v-6" />
-                  </svg>
+                  {busy ? (
+                    <span className="import-spinner" aria-hidden="true" />
+                  ) : (
+                    <svg
+                      width="23"
+                      height="23"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.3"
+                    >
+                      <path d="M12 16V3m-6 6 6-6 6 6M3 14v6h18v-6" />
+                    </svg>
                   )}
                   {busy ? "Reading timeline…" : "Choose Timeline file"}
                 </span>
@@ -618,12 +683,41 @@ function App() {
                     e.target.value = "";
                   }}
                 />
-                {busy ? <span className="import-route" aria-hidden="true"><i /></span> : "or drop the .json here"}
+                {busy ? (
+                  <span className="import-route" aria-hidden="true">
+                    <i />
+                  </span>
+                ) : (
+                  "or drop the .json here"
+                )}
               </label>
-              <p className="small export-help">
-                <span>No file yet? <a href="#guide">See how to export it</a></span>
+              <small className="formats">
+                Timeline.json · Records.json · Monthly Takeout JSON
+              </small>
+              <div className="small export-help">
+                <span>
+                  No file yet? <a href="#guide">See how to export it</a>
+                </span>
                 <WatchGuideButton onWatch={() => setWatchingGuide(true)} />
-              </p>
+                <button
+                  className="try"
+                  disabled={busy}
+                  onClick={() => {
+                    set({
+                      ...initial,
+                      from: sample[0].date,
+                      to: sample.at(-1).date,
+                    });
+                    setRows(sample);
+                    jump(0);
+                    toggle(true);
+                    msg("");
+                    document.getElementById("app")?.scrollIntoView();
+                  }}
+                >
+                  Try demo ↗
+                </button>
+              </div>
               <aside>
                 <svg
                   width="31"
@@ -648,7 +742,9 @@ function App() {
             </>
           ) : (
             <>
-              <div className="eyebrow">FILM STUDIO</div>
+              <div className="eyebrow">
+                {rows === sample ? "DEMO · BANGLADESH" : "FILM STUDIO"}
+              </div>
               <h2>Edit your journey</h2>
               <fieldset disabled={pct >= 0}>
                 <b>Travel period</b>
@@ -938,7 +1034,11 @@ function App() {
         <section className="preview">
           {s && (
             <>
-              <div className="frame" style={{ aspectRatio: w + "/" + h }}>
+              <div
+                className="frame"
+                data-playing={play && !!map}
+                style={{ aspectRatio: w + "/" + h }}
+              >
                 <canvas
                   width={w}
                   height={h}
@@ -977,8 +1077,18 @@ function App() {
                 />
 
                 {!map && (
-                  <div className="loading">
-                    Loading map <progress value={loaded} />
+                  <div
+                    className={"loading" + (!rows ? " poster" : "")}
+                    role="status"
+                  >
+                    <span>
+                      <i className="import-spinner" aria-hidden="true" />
+                      Preparing map · {Math.round(loaded * 100)}%
+                      <progress value={loaded} />
+                    </span>
+                    {!rows && (
+                      <small>Sentinel-2 cloudless by EOX · CC BY 4.0</small>
+                    )}
                   </div>
                 )}
               </div>
@@ -1015,8 +1125,38 @@ function App() {
                   }}
                 />
                 <b>
-                  {Math.floor(sec / 60)}:{String(sec % 60).padStart(2, "0")}
+                  {clock(sec)} / {clock(Math.max(5, o.duration))}
                 </b>
+              </div>
+              <div className="preview-tools">
+                <button
+                  disabled={exporting || !o.music}
+                  onClick={() => {
+                    if (!rows) enableAudio(true);
+                    mute(rows || demoAudio ? !muted : false);
+                  }}
+                >
+                  {!o.music
+                    ? "Music off"
+                    : muted || (!rows && !demoAudio)
+                      ? "Unmute"
+                      : "Mute"}
+                </button>
+                <button
+                  disabled={exporting}
+                  aria-label={"Playback speed " + speed + "×"}
+                  onClick={() => rate(speed === 2 ? 0.5 : speed * 2)}
+                >
+                  {speed}×
+                </button>
+                <button
+                  onClick={() =>
+                    screen(canvas.current.parentElement.parentElement)
+                  }
+                >
+                  <span className="screen-open">Full screen</span>
+                  <span className="screen-close">Exit full screen</span>
+                </button>
               </div>
               {rows ? (
                 <div className="tabs">
@@ -1048,12 +1188,6 @@ function App() {
                       </button>
                     </>
                   )}{" "}
-                  <button onClick={() => rate(speed === 2 ? 0.5 : speed * 2)}>
-                    {speed}×
-                  </button>
-                  <button onClick={() => canvas.current.requestFullscreen?.()}>
-                    Full screen
-                  </button>
                   <label className="date">
                     Jump to date{" "}
                     <input
@@ -1089,7 +1223,7 @@ function App() {
           disabled={pct >= 0}
         />
       )}
-      <PublicStats />
+      <Trust />
       <article id="guide">
         <h2>How to export your Timeline</h2>
         <p>Use the phone where you record your travels.</p>
@@ -1106,8 +1240,11 @@ function App() {
           <ExportTutorial onClose={() => setWatchingGuide(false)} />
         )}
         <TimelineGuide ios={ios} />
-        <a href="#app">I have my file ↑</a>
+        <a className="ready-file" href="#app">
+          {rows ? "Back to editor" : "I have my file"} ↑
+        </a>
       </article>
+      <PublicStats exporting={exporting} />
       <article id="privacy">
         <h2>Your location history stays with you</h2>
         <p>
@@ -1126,33 +1263,71 @@ function App() {
             Read the full Privacy Policy ↗
           </a>
         </p>
+        <h3>Frequently asked questions</h3>
+        <FAQs />
         <details>
-          <summary>Which files work?</summary>Choose a phone Timeline JSON,
-          Records.json or monthly Takeout files. Format support varies. Distance
-          estimates use recorded paths and omit some gaps and GPS jumps.
+          <summary>Which files work?</summary>
+          <p>
+            Choose a phone Timeline JSON, Records.json or monthly Takeout files.
+            Format support varies. Distance estimates use recorded paths and
+            omit some gaps and GPS jumps.
+          </p>
         </details>
         <details>
-          <summary>How do I save a video?</summary>Choose a year and select
-          Download video. Keep this tab open while it renders. For large exports
-          try desktop Chrome or Edge.
+          <summary>How do I save a video?</summary>
+          <p>
+            Choose a year and select Download video. Keep this tab open while it
+            renders. For large exports try desktop Chrome or Edge.
+          </p>
         </details>
       </article>
       <footer>
         <div className="footer-credit">
-          <span>© {new Date().getFullYear()} WayFrames by Joynal Bokhsho</span>
+          <div>
+            <strong>
+              <img src="/favicon.svg" width="26" alt="" /> WayFrames
+            </strong>
+            <p>Turn your travels into a film.</p>
+            <BadgeLinks />
+          </div>
+          <nav aria-label="Product">
+            <b>Product</b>
+            <a href="#app">Film studio</a>
+            <a href="#guide">Export guide</a>
+            <a href="#privacy">FAQ</a>
+          </nav>
+
           <nav aria-label="Project and social links">
-            <a href="https://github.com/joynalbokhsho/WayFrames" target="_blank" rel="noopener noreferrer">
+            <b>Community</b>
+            <a
+              href="https://github.com/joynalbokhsho/WayFrames"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               GitHub repository
             </a>
-            <a href="https://facebook.com/joynal.official" target="_blank" rel="noopener noreferrer">
+            <a
+              href="https://facebook.com/joynal.official"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               Facebook
             </a>
-            <a href="https://instagram.com/jo_jo.503" target="_blank" rel="noopener noreferrer">
+            <a
+              href="https://instagram.com/jo_jo.503"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               Instagram
             </a>
           </nav>
           <nav aria-label="Legal">
-            {analyticsEnabled && <button type="button" data-analytics>Analytics settings</button>}
+            <b>Legal</b>
+            {analyticsEnabled && (
+              <button type="button" data-analytics>
+                Analytics settings
+              </button>
+            )}
             <a href="/privacy/" target="_blank" rel="noopener">
               Privacy Policy
             </a>
@@ -1162,7 +1337,8 @@ function App() {
           </nav>
         </div>
         <p>
-          WayFrames is an open-source project licensed under{" "}
+          © {new Date().getFullYear()} WayFrames by Joynal Bokhsho · Open source
+          under{" "}
           <a
             href="https://www.gnu.org/licenses/agpl-3.0.html"
             target="_blank"
@@ -1187,6 +1363,7 @@ function App() {
         <a href="https://openfreemap.org/">OpenFreeMap</a>. Independent of
         Google and Instagram.
       </footer>
+      <Extras />
     </>
   );
 }
@@ -1202,7 +1379,7 @@ function WatchGuideButton({ onWatch }: { onWatch: () => void }) {
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
         <path fill="currentColor" d="M3 2v12l11-6z" />
       </svg>
-      Watch video
+      Watch video <small>0:14</small>
     </button>
   );
 }
@@ -1225,7 +1402,11 @@ function ExportTutorial({ onClose }: { onClose: () => void }) {
       <div>
         <div className="tutorial-heading">
           <h3 id="tutorial-title">Export on Android</h3>
-          <button type="button" aria-label="Close video" onClick={() => dialog.current.close()}>
+          <button
+            type="button"
+            aria-label="Close video"
+            onClick={() => dialog.current.close()}
+          >
             ×
           </button>
         </div>
