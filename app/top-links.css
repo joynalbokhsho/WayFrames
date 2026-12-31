@@ -23,15 +23,6 @@ header .top-links a:is(:hover, :focus-visible) {
     row-gap: 10px;
   }
   header .top-links {
-    order: 1;
-    width: 100%;
-    justify-content: space-between;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    gap: 0 10px;
-  }
-  header .top-links a {
-    font-size: 13px;
+    display: none;
   }
 }
