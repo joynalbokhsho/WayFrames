@@ -5,6 +5,7 @@ dist/
 !tsconfig.json
 *.mp4
 *.webm
+!app/public/export-timeline.webm
 *.jpg
 *.png
 !app/public/apple-touch-icon.png

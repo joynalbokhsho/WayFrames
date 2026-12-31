@@ -157,6 +157,7 @@ function App() {
     [speed, rate] = useState(1),
     [customView, move] = useState(origin),
     [ios, phone] = useState(false),
+    [watchingGuide, setWatchingGuide] = useState(false),
     [retry, again] = useState(0);
   const canvas = useRef<HTMLCanvasElement>(null),
     abort = useRef<AbortController>(null),
@@ -164,7 +165,7 @@ function App() {
     at = useRef(0);
   // Visibility controls only the live preview. Export uses its own frame clock.
   const exporting = pct >= 0;
-  const play = wantsPlayback && foreground && inView && !exporting;
+  const play = wantsPlayback && foreground && inView && !exporting && !watchingGuide;
   const view = o.camera === "Custom" ? customView : origin;
   const canDrag = !!rows && o.camera === "Custom" && pct < 0;
   const years = useMemo(
@@ -1095,7 +1096,22 @@ function App() {
           <button aria-pressed={ios} onClick={() => phone(true)}>
             iPhone
           </button>
+          <button
+            type="button"
+            className="watch-guide"
+            aria-haspopup="dialog"
+            aria-label="Watch video about exporting your Timeline on Android"
+            onClick={() => setWatchingGuide(true)}
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path fill="currentColor" d="M3 2v12l11-6z" />
+            </svg>
+            Watch video
+          </button>
         </div>
+        {watchingGuide && (
+          <ExportTutorial onClose={() => setWatchingGuide(false)} />
+        )}
         <TimelineGuide ios={ios} />
         <a href="#app">I have my file ↑</a>
       </article>
@@ -1181,4 +1197,39 @@ function App() {
     </>
   );
 }
+function ExportTutorial({ onClose }: { onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    dialog.current.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      className="export-tutorial"
+      aria-labelledby="tutorial-title"
+      onClose={onClose}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) dialog.current.close();
+      }}
+    >
+      <div>
+        <div className="tutorial-heading">
+          <h3 id="tutorial-title">Export on Android</h3>
+          <button type="button" aria-label="Close video" onClick={() => dialog.current.close()}>
+            ×
+          </button>
+        </div>
+        <video
+          src="/export-timeline.webm"
+          aria-label="How to export Google Maps Timeline on Android"
+          controls
+          autoPlay
+          playsInline
+          muted
+        />
+      </div>
+    </dialog>
+  );
+}
+
 createRoot(document.getElementById("root")).render(<App />);

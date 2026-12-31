@@ -245,6 +245,57 @@ select {
   gap: 6px;
   margin: 9px 0;
 }
+.tabs .watch-guide {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  border: 1px solid #bdff9170;
+  background: #20362e;
+}
+.tabs .watch-guide:hover {
+  color: #10241c;
+  background: var(--accent);
+}
+body:has(.export-tutorial[open]) {
+  overflow: hidden;
+}
+.export-tutorial {
+  padding: 0;
+  width: min(92vw, 430px);
+  max-height: 96dvh;
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  background: #14211e;
+  color: var(--ink);
+}
+.export-tutorial::backdrop {
+  background: #020b0bd9;
+}
+.tutorial-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px 8px 18px;
+}
+.tutorial-heading h3 {
+  font-size: 16px;
+  margin: 0;
+}
+.tutorial-heading button {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  font-size: 24px;
+}
+.export-tutorial video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 720 / 1472;
+  max-height: calc(96dvh - 60px);
+  background: #060b0a;
+  object-fit: contain;
+}
 .preview .tabs {
   justify-content: center;
 }
