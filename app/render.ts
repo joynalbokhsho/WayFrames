@@ -1,4 +1,9 @@
-import { stabilize, cinematicLens, cinematicProgress } from "./cinematic";
+import {
+  cameraDetail,
+  stabilize,
+  cinematicLens,
+  cinematicProgress,
+} from "./cinematic";
 import { modeName } from "./insights";
 import { historyLayer } from "./preview";
 import { clamp, counterDistance, trailStart, inTrail } from "./story";
@@ -246,19 +251,21 @@ type ViewSample = { x: number; y: number; width: number };
 const tracks = new WeakMap<object, Map<string, ViewSample[]>>();
 // Build a deterministic camera track on a fixed clock, independent of render
 // FPS and seek order. Cinematic also filters the completed track.
-function trackingView(s, mode, aspect, t, modern, stable) {
+function trackingView(s, mode, aspect, t, modern, stable, detail) {
   let cache = tracks.get(s);
   if (!cache) {
     cache = new Map();
     tracks.set(s, cache);
   }
-  const key = mode + ":" + aspect + ":" + modern + ":" + stable;
+  // Observe motion over a fixed number of ticks. In longer films each
+  // tick spans less distance but lasts longer in real playback seconds.
+  const hz = Math.round(40 * detail);
+  const key = [mode, aspect, modern, stable, hz].join(":");
   let track = cache.get(key);
-  const hz = 40;
   if (!track) {
     track = [];
     const history = [];
-    const lens = modern ? cinematicLens(aspect, hz, s.km) : null;
+    const lens = modern ? cinematicLens(aspect, 40, s.km, hz / 40) : null;
     const opening = modern
       ? lens([pointAt(s.pts, 0)], 0)
       : 1080 / (256 * 2 ** 14);
@@ -310,9 +317,10 @@ function trackingView(s, mode, aspect, t, modern, stable) {
       track.push({ x: cx, y: cy, width: Math.exp(logWidth) });
     }
     if (stable)
-      track = stabilize(track, aspect, hz, (time) =>
-        pointAt(s.pts, travelProgress(s, time, mode) * s.km),
+      track = stabilize(track, aspect, 40, (tick) =>
+        pointAt(s.pts, travelProgress(s, tick / hz, mode) * s.km),
       );
+    if (cache.size >= 8) cache.delete(cache.keys().next().value);
     cache.set(key, track);
   }
   // Interpolate between completed ticks only, never the next sample.
@@ -349,6 +357,7 @@ export function camera(canvas, s, o, time, view = { x: 0, y: 0, z: 1 }) {
         t,
         o.camera !== "Classic" && o.camera !== "Follow",
         o.camera === "Cinematic",
+        o.camera === "Cinematic" ? cameraDetail(o.duration, o.cameraDetail) : 1,
       );
   const smooth = o.camera === "Cinematic";
   const fit = follow.width;

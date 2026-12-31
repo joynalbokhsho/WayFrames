@@ -38,6 +38,7 @@ const sample = demo(),
     pace: "Cinematic",
     style: "Satellite",
     camera: "Cinematic",
+    cameraDetail: "Auto",
     pointX: 50,
     pointY: 50,
     color: "Multi",
@@ -906,6 +907,21 @@ function App() {
                       "Orange",
                       "Pink",
                     ])}
+                    {o.camera === "Cinematic" && (
+                      <div style={{ gridColumn: "1 / -1" }}>
+                        {select("cameraDetail", "Camera detail", [
+                          "Auto",
+                          "Wide",
+                          "Balanced",
+                          "Close",
+                          "Ultra close",
+                        ])}
+                        <small>
+                          Auto follows more closely in longer films. Balanced
+                          keeps the 60-second framing.
+                        </small>
+                      </div>
+                    )}
                     {o.camera === "Custom" && (
                       <div style={{ gridColumn: "1 / -1" }}>
                         <b>Camera position</b>

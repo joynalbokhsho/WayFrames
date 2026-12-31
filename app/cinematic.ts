@@ -137,9 +137,29 @@ export function cinematicProgress(s, t: number) {
     (a + (target - times[a]) / (times[b] - times[a])) / samples,
   );
 }
+export function cameraDetail(duration = 60, choice = "Auto") {
+  if (choice === "Balanced") return 1;
+  const seconds = clamp(duration || 60, 5, 1000);
+  const auto = clamp((seconds / 60) ** (seconds < 60 ? 0.17 : 0.43), 0.65, 3.2);
+  const bias =
+    choice === "Wide"
+      ? 0.75
+      : choice === "Close"
+        ? 1.35
+        : choice === "Ultra close"
+          ? 1.8
+          : 1;
+  return clamp(auto * bias, 0.5, 4);
+}
+
 // A causal state machine. The wider travel window only becomes active
 // after departure. A short local window detects arrival even on a return trip.
-export function cinematicLens(aspect: number, hz: number, totalKm: number) {
+export function cinematicLens(
+  aspect: number,
+  hz: number,
+  totalKm: number,
+  detail = 1,
+) {
   // A standalone trip may span the whole film. Stretch the observation
   // window for shorter selections so the same crossing still opens up.
   const windowScale = clamp(2500 / totalKm, 1, 32);
@@ -178,9 +198,13 @@ export function cinematicLens(aspect: number, hz: number, totalKm: number) {
         cruise = 0;
       } else if (range > 32) state = "journey";
     } else if (state === "arrival" && range < 8) state = "local";
-    const minimum = Math.min(
-      3.8 * Math.max(1, aspect) * km,
-      1080 / (256 * 2 ** 14),
+    // Keep existing close-ups. Avoid adding magnification past two
+    // output pixels per source pixel at the highest satellite level.
+    const nativeWidth = 1080 / (256 * 2 ** 14);
+    const baseline = Math.min(3.8 * Math.max(1, aspect) * km, nativeWidth);
+    const minimum = Math.max(
+      baseline / detail,
+      Math.min(baseline, nativeWidth / 2),
     );
     const reach =
       state === "journey"
@@ -216,7 +240,7 @@ export function stabilize(track, aspect, hz, sample) {
     y /= sum;
     let width = frame.width;
     for (let j = i; j <= Math.min(last, i + 2); j += 0.125) {
-      const point = sample(j / hz);
+      const point = sample(j);
       width = Math.max(
         width,
         Math.abs(point.x - x) / 0.27,
