@@ -104,7 +104,7 @@ E7 coordinates are decimal degrees multiplied by 10,000,000. This example has no
 
 - **Map and route:** Choose Satellite, Dark, or Light. Use multiple route colors or a single color, then adjust line width, glow, and nearby place labels.
 - **Video insights:** Add available city and country information, travel mode, distance milestones, and a final summary. You can also show the date, switch to miles, or include a social handle in the outro.
-- **Music:** Horizon is enabled by default. Choose Cinematic, Emotional, Adventure, Relaxing, or a custom audio file your browser can decode. Adjust the volume or turn music off. Short tracks crossfade when they repeat, and the film has opening and closing fades.
+- **Music:** Adventure is enabled by default. Choose Cinematic, Emotional, Horizon, Relaxing, or a custom audio file your browser can decode. Adjust the volume or turn music off. Short tracks crossfade when they repeat, and the film has opening and closing fades.
 - **Playback:** Preview speed and zoom help you inspect the route. Set **Seconds** to change the exported duration. Moving the preview offscreen or leaving the tab pauses the preview and music. Returning resumes playback only if it was playing before.
 
 ## Video export

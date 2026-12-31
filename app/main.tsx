@@ -3,7 +3,7 @@ import { analyticsEnabled, trackRender } from "./analytics";
 import { PublicStats, recordRender } from "./PublicStats";
 import { TimelineGuide } from "./TimelineGuide";
 import { pruneTiles } from "./tileStore";
-import { tracks, loadMusic, rate as sampleRate, offset, level } from "./music";
+import { defaultTrack, tracks, loadMusic, rate as sampleRate, offset, level } from "./music";
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
@@ -42,7 +42,7 @@ const sample = demo(),
     miles: false,
     outro: true,
     music: true,
-    track: "Horizon",
+    track: defaultTrack,
     audioFile: null as File | null,
     placeOverlay: false,
     travelOverlay: false,

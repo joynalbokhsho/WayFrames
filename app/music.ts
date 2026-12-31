@@ -5,11 +5,12 @@ export const tracks = {
   Adventure: new URL("./adventure.mp3", import.meta.url).href,
   Relaxing: new URL("./relaxing.mp3", import.meta.url).href,
 };
+export const defaultTrack = "Adventure";
 export const rate = 48000;
 export type Music = { channels: Float32Array[]; start: number };
 let cached: { key: File | string; duration: number; data: Promise<Music> };
 export function loadMusic(o): Promise<Music> {
-  const key = o.track === "Custom" ? o.audioFile : tracks[o.track || "Horizon"];
+  const key = o.track === "Custom" ? o.audioFile : tracks[o.track || defaultTrack];
   if (!key) throw Error("Choose an audio file first.");
   if (cached?.key === key && cached.duration === o.duration) return cached.data;
   const data = decode(key, o.duration);
