@@ -583,6 +583,56 @@ button[aria-pressed="true"],
 .drop .primary {
   margin: 0;
 }
+.drop[aria-busy="true"] {
+  border-color: var(--accent);
+  cursor: progress;
+}
+.import-spinner {
+  width: 21px;
+  height: 21px;
+  border: 3px solid #10241c35;
+  border-top-color: currentColor;
+  border-radius: 50%;
+}
+.import-route {
+  display: grid;
+  align-items: center;
+  margin: 0 6px;
+  height: 1.5em;
+  background: repeating-linear-gradient(90deg, #739987 0 4px, transparent 4px 8px) center / 100% 2px no-repeat;
+}
+.import-route i {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  width: 24%;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--accent));
+}
+.import-route i::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .import-spinner {
+    animation: import-spin .85s linear infinite;
+  }
+  .import-route i {
+    animation: import-travel 1.8s ease-in-out infinite;
+  }
+}
+@keyframes import-spin {
+  to { transform: rotate(1turn); }
+}
+@keyframes import-travel {
+  0% { transform: translateX(-60%); opacity: 0; }
+  15%, 85% { opacity: 1; }
+  100% { transform: translateX(315%); opacity: 0; }
+}
 aside {
   background: transparent;
   padding: 0;

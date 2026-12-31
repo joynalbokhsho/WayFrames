@@ -584,6 +584,7 @@ function App() {
               </p>
               <label
                 className="drop"
+                aria-busy={busy}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
                   e.preventDefault();
@@ -591,7 +592,8 @@ function App() {
                 }}
               >
                 <div className="filemark">.json</div>
-                <span className="primary">
+                <span className="primary" role="status">
+                  {busy ? <span className="import-spinner" aria-hidden="true" /> : (
                   <svg
                     width="23"
                     height="23"
@@ -602,6 +604,7 @@ function App() {
                   >
                     <path d="M12 16V3m-6 6 6-6 6 6M3 14v6h18v-6" />
                   </svg>
+                  )}
                   {busy ? "Reading timeline…" : "Choose Timeline file"}
                 </span>
                 <input
@@ -615,7 +618,7 @@ function App() {
                     e.target.value = "";
                   }}
                 />
-                or drop the .json here
+                {busy ? <span className="import-route" aria-hidden="true"><i /></span> : "or drop the .json here"}
               </label>
               <p className="small export-help">
                 <span>No file yet? <a href="#guide">See how to export it</a></span>
