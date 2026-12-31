@@ -4,7 +4,7 @@
 [![GitHub stars](https://img.shields.io/github/stars/joynalbokhsho/WayFrames?style=flat&labelColor=10201d&color=bdff91)](https://github.com/joynalbokhsho/WayFrames/stargazers)
 [![GitHub forks](https://img.shields.io/github/forks/joynalbokhsho/WayFrames?style=flat&labelColor=10201d&color=62c6af)](https://github.com/joynalbokhsho/WayFrames/forks)
 [![License AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-62c6af?labelColor=10201d)](LICENSE)
-![README views](https://komarev.com/ghpvc/?username=joynalbokhsho-WayFrames&label=README%20views&color=62c6af&style=flat)
+![Repository View](https://komarev.com/ghpvc/?username=joynalbokhsho-WayFrames&label=Repository%20View&color=62c6af&style=flat)
 
 **Turn your Google Maps Timeline into a travel film, an interactive map, and a set of shareable reports.** WayFrames is an open-source browser app. Choose a trip, a year, or your entire history, then watch your route unfold on a satellite map.
 
