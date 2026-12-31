@@ -6,6 +6,8 @@ dist/
 *.mp4
 *.webm
 !app/public/export-timeline.webm
+!app/public/bangladesh-demo.webm
+!app/public/bangladesh-demo.mp4
 *.jpg
 *.png
 !app/public/apple-touch-icon.png

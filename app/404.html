@@ -28,65 +28,61 @@
         line-height: 1;
         color: #bdff91;
       }
-      .route {
-        width: 100%;
-        max-width: 540px;
+      figure {
+        width: min(100%, 36svh, 360px);
         margin: auto;
+      }
+      video {
         display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 9 / 16;
+        background: #10241c;
+        border-radius: 22px;
+        border: 1px solid #537667;
+        box-shadow: 0 20px 60px #0005;
       }
-      .route text {
-        fill: #fff;
+      figcaption {
+        margin-top: 12px;
+        text-align: center;
+        color: #bdff91;
+        font: 600 11px monospace;
+        letter-spacing: 2px;
+      }
+      .player:not([hidden]) {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 10px;
         font-size: 13px;
-        font-weight: 700;
-        paint-order: stroke;
-        stroke: #0c1514;
-        stroke-width: 4;
-        stroke-linejoin: round;
+        font-variant-numeric: tabular-nums;
       }
-      .trace {
-        stroke-dasharray: 100 100;
+      .player button {
+        flex: 0 0 44px;
+        height: 44px;
+        border: none;
+        border-radius: 50%;
+        background: #bdff91;
+        color: #10241c;
+        cursor: pointer;
+        font-size: 18px;
       }
-      .point {
-        stroke-dasharray: 0.01 110;
-        stroke-dashoffset: -100;
-        filter: drop-shadow(0 0 5px #bdff91);
-      }
-      @media (prefers-reduced-motion: no-preference) {
-        .trace {
-          animation: draw 10s linear infinite;
-        }
-        .point {
-          animation: follow 10s linear infinite;
-        }
-        @keyframes draw {
-          0% {
-            stroke-dashoffset: 100;
-          }
-          86%,
-          100% {
-            stroke-dashoffset: 0;
-          }
-        }
-        @keyframes follow {
-          0% {
-            stroke-dashoffset: 0;
-          }
-          86%,
-          100% {
-            stroke-dashoffset: -100;
-          }
-        }
+      .player input {
+        min-width: 0;
+        flex: 1;
+        height: 36px;
+        accent-color: #bdff91;
+        cursor: pointer;
       }
       @media (max-width: 760px) {
         main {
           grid-template-columns: 1fr;
-          gap: 12px;
+          gap: 32px;
           text-align: center;
           padding: 20px 0 36px;
         }
-        .route {
-          width: min(100%, 38svh);
-          min-width: min(280px, 100%);
+        figure {
+          width: min(82%, 300px);
         }
         main p {
           margin-inline: auto;
@@ -127,64 +123,6 @@
       <a href="/#guide">How to export</a>
     </header>
     <main>
-      <svg
-        class="route"
-        viewBox="0 0 420 400"
-        role="img"
-        aria-label="Illustrated travel timeline in Bangladesh from Rangpur to Chattogram"
-      >
-        <defs>
-          <linearGradient id="land" x2="1" y2="1">
-            <stop stop-color="#265947" />
-            <stop offset="1" stop-color="#112923" />
-          </linearGradient>
-          <linearGradient id="line" x2="0" y2="1">
-            <stop stop-color="#bdff91" />
-            <stop offset=".5" stop-color="#51e7ce" />
-            <stop offset="1" stop-color="#bda0ff" />
-          </linearGradient>
-          <path
-            id="trip"
-            pathLength="100"
-            d="M155 101 Q143 112 153 126 T146 156 L124 172 Q141 183 158 173 T184 176 L210 201 Q223 181 243 178 T281 145 Q259 145 245 164 L222 186 Q212 202 231 208 L247 219 Q245 238 261 250 T277 277"
-          />
-        </defs>
-        <!-- Simplified Bangladesh outline from world-atlas / Natural Earth. -->
-        <path
-          fill="url(#land)"
-          stroke="#62c6af"
-          stroke-linejoin="round"
-          d="M145 290L145 285L145 281L142 269L139 262L139 260L139 259L138 251L136 246L136 241L139 233L138 232L134 231L130 230L129 228L130 220L128 218L125 215L124 213L123 212L122 208L125 200L128 191L129 187L130 181L130 179L130 177L126 174L119 173L114 171L111 168L109 166L106 167L102 166L99 163L96 158L96 157L97 154L102 144L104 143L108 145L110 145L113 141L117 129L122 129L127 130L131 130L134 130L138 129L139 128L140 126L140 124L136 122L134 120L133 115L132 114L123 113L119 111L116 109L112 103L107 98L102 97L100 95L99 93L100 89L101 86L102 83L106 78L111 74L113 71L116 68L116 66L116 64L113 63L112 62L111 61L112 58L115 57L120 60L125 65L128 69L128 72L129 72L131 73L135 74L138 74L140 74L141 74L142 72L140 70L139 68L140 66L142 65L144 66L146 67L148 71L148 77L152 82L157 85L161 87L165 88L169 87L171 83L170 80L171 77L172 76L175 76L177 78L182 90L181 95L182 110L181 120L181 122L182 123L183 124L184 124L191 126L196 128L203 130L212 131L217 130L220 130L226 131L241 130L253 130L258 131L262 132L275 131L289 130L297 133L305 138L309 142L310 144L310 146L308 147L305 147L299 145L298 145L298 150L298 151L296 155L292 165L292 170L291 171L290 172L287 172L284 173L284 174L282 178L281 181L279 182L276 180L274 180L271 181L268 183L266 186L264 186L258 186L256 186L256 188L255 190L250 195L248 203L247 209L247 213L251 224L254 238L255 239L256 240L256 239L256 236L257 233L258 232L260 233L261 236L263 241L265 244L269 244L272 243L275 240L276 238L275 232L275 228L277 224L283 219L284 217L283 212L283 207L286 207L289 208L293 206L294 206L296 208L299 208L301 218L303 226L303 231L303 239L304 247L306 248L307 252L309 257L310 260L311 268L312 274L314 293L314 296L315 298L315 315L315 323L317 329L317 331L316 333L314 333L313 330L309 328L305 326L303 324L300 325L297 328L295 332L296 337L297 341L299 344L300 347L300 351L302 354L302 358L299 353L296 348L289 338L287 320L287 311L283 301L280 287L278 283L280 279L280 277L279 277L277 280L274 274L272 269L264 258L262 254L262 249L258 254L254 257L249 262L246 263L236 264L231 258L222 242L221 238L222 229L220 220L220 215L220 212L218 213L218 215L218 218L218 221L210 221L204 219L210 224L216 225L219 229L220 233L219 236L216 239L213 240L214 244L217 248L213 249L212 252L212 256L214 260L215 262L214 264L216 267L219 273L220 276L219 282L217 284L215 286L208 293L205 300L202 304L198 305L197 303L194 301L194 297L195 294L201 287L198 288L194 290L189 294L187 289L186 285L186 279L190 271L185 275L184 280L184 286L184 290L182 296L179 299L175 301L173 305L170 307L170 302L169 296L166 281L165 284L167 293L167 300L164 304L160 310L156 310L154 310L151 306L147 302L147 294L145 290ZM246 286L241 290L243 268L246 276L247 280L246 286ZM266 275L263 277L261 275L258 270L260 264L261 263L262 265L264 270L265 273L266 275ZM228 290L220 292L215 292L223 278L223 272L222 267L218 263L218 260L216 256L215 252L219 250L223 253L224 254L224 258L226 262L232 270L232 275L231 287L228 290ZM281 304L279 308L278 305L279 301L280 299L281 301L281 304ZM284 321L281 321L280 319L281 317L280 310L282 310L284 310L284 312L285 315L284 321ZM222 245L222 247L220 246L218 244L217 242L219 241L222 245Z"
-        />
-        <g fill="none" stroke-linecap="round">
-          <use
-            href="#trip"
-            stroke="#9cd5c5"
-            stroke-dasharray=".6 1.6"
-            stroke-width="2"
-            opacity=".6"
-          />
-          <use
-            href="#trip"
-            class="trace"
-            stroke="url(#line)"
-            stroke-width="3.5"
-          />
-          <g stroke="#baff98" stroke-width="2" fill="#10241c">
-            <circle cx="155" cy="101" r="4" />
-            <circle cx="124" cy="172" r="4" />
-            <circle cx="210" cy="201" r="4" />
-            <circle cx="281" cy="145" r="4" />
-            <circle cx="277" cy="277" r="4" />
-          </g>
-          <use href="#trip" class="point" stroke="white" stroke-width="9" />
-        </g>
-        <text x="167" y="95">Rangpur</text>
-        <text x="113" y="176" text-anchor="end">Rajshahi</text>
-        <text x="201" y="218" text-anchor="end">Dhaka</text>
-        <text x="292" y="149">Sylhet</text>
-        <text x="265" y="281" text-anchor="end">Chattogram</text>
-      </svg>
       <div>
         <div class="error">404</div>
         <h1>Page not found</h1>
@@ -194,6 +132,86 @@
         </p>
         <a class="home" href="/">Back to WayFrames →</a>
       </div>
+      <figure>
+        <video
+          poster="/bangladesh-demo.webp"
+          width="450"
+          height="800"
+          autoplay
+          muted
+          loop
+          playsinline
+          controls
+          aria-label="Animated travel route around Bangladesh"
+        >
+          <source src="/bangladesh-demo.webm" type='video/webm; codecs="vp9"' />
+          <source src="/bangladesh-demo.mp4" type="video/mp4" />
+        </video>
+        <div class="player" hidden>
+          <button type="button" aria-label="Play demo">▶</button>
+          <input
+            type="range"
+            min="0"
+            max="60"
+            step="0.1"
+            value="0"
+            aria-label="Seek demo"
+          />
+          <span>0:00</span>
+        </div>
+        <figcaption>BANGLADESH / DEMO FILM</figcaption>
+      </figure>
+      <script type="module">
+        const video = document.querySelector("video");
+        const player = document.querySelector(".player");
+        const button = player.querySelector("button");
+        const seek = player.querySelector("input");
+        const time = player.querySelector("span");
+        let wanted = true;
+        video.muted = true;
+        video.controls = false;
+        player.hidden = false;
+        function sync() {
+          button.textContent = video.paused ? "▶" : "Ⅱ";
+          button.setAttribute(
+            "aria-label",
+            video.paused ? "Play demo" : "Pause demo",
+          );
+        }
+        function playback() {
+          if (document.hidden || !wanted) video.pause();
+          else video.play().catch(sync);
+        }
+        button.onclick = () => {
+          wanted = video.paused;
+          playback();
+        };
+        video.onclick = () => button.click();
+        video.onplay = sync;
+        video.onpause = sync;
+        video.onerror = () => {
+          if (video.currentSrc.endsWith(".webm")) {
+            video.src = "/bangladesh-demo.mp4";
+            playback();
+          } else {
+            player.hidden = true;
+          }
+        };
+        video.ontimeupdate = () => {
+          const seconds = Math.floor(video.currentTime);
+          seek.value = video.currentTime;
+          time.textContent =
+            Math.floor(seconds / 60) +
+            ":" +
+            String(seconds % 60).padStart(2, "0");
+        };
+        seek.oninput = () => {
+          video.currentTime = Number(seek.value);
+        };
+        document.addEventListener("visibilitychange", playback);
+        sync();
+        playback();
+      </script>
     </main>
     <footer>
       <a href="/privacy/">Privacy Policy</a>
