@@ -1,4 +1,5 @@
 import React, { memo, useEffect, useState } from "react";
+import { version } from "../package.json";
 
 export function clock(seconds: number) {
   return (
@@ -108,7 +109,7 @@ export const FAQs = memo(function FAQs() {
 
 const repo = "https://github.com/joynalbokhsho/WayFrames";
 export const BadgeLinks = memo(function BadgeLinks() {
-  const [info, setInfo] = useState<{ stars?: number; version?: string }>({});
+  const [info, setInfo] = useState<{ stars?: number }>({});
   useEffect(() => {
     const node = document.querySelector(".badges");
     const observer = new IntersectionObserver(([entry]) => {
@@ -129,7 +130,7 @@ export const BadgeLinks = memo(function BadgeLinks() {
       <a href={repo + "/stargazers"}>
         ☆ {info.stars?.toLocaleString() ?? "Stars"}
       </a>
-      <a href={repo + "/releases/latest"}>Release {info.version ?? "v1.0.0"}</a>
+      <a href={repo + "/releases/tag/v" + version}>Release v{version}</a>
       <a href="/terms/#source">Open source · AGPLv3</a>
     </div>
   );
