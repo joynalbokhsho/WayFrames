@@ -1229,7 +1229,7 @@ function ExportTutorial({ onClose }: { onClose: () => void }) {
         <video
           src="/export-timeline.webm"
           aria-label="How to export Google Maps Timeline on Android"
-          controls
+          loop
           autoPlay
           playsInline
           muted
