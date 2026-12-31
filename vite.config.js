@@ -18,7 +18,7 @@ export default defineConfig({
     outDir: "../dist",
     emptyOutDir: true,
     rollupOptions: {
-      input: ["index", "privacy/index", "terms/index"].map((page) =>
+      input: ["index", "404", "privacy/index", "terms/index"].map((page) =>
         fileURLToPath(new URL("./app/" + page + ".html", import.meta.url)),
       ),
     },

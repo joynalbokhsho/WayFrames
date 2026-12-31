@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>404 · Page not found | WayFrames</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/legal.css" />
+    <style>
+      body { min-height: 100svh; display: flex; flex-direction: column; }
+      main { margin: auto 0; text-align: center; padding: 44px 0; }
+      .route {
+        display: block;
+        width: min(100%, 620px);
+        margin: auto;
+        background: radial-gradient(#62c6af42 1px, transparent 1px) center / 14px 14px;
+        mask-image: linear-gradient(90deg, transparent, black 8% 92%, transparent);
+      }
+      .trail { filter: drop-shadow(0 0 5px #bdff9199); }
+      @media (prefers-reduced-motion: no-preference) {
+        .trail { animation: travel 18s linear infinite; }
+        @keyframes travel { to { stroke-dashoffset: -160; } }
+      }
+      h1 { font-size: clamp(34px, 6vw, 60px); margin: 18px 0 8px; }
+      p { margin: 0 auto 26px; max-width: 40ch; line-height: 1.6; }
+      .home {
+        display: inline-block;
+        background: #bdff91;
+        color: #10241c;
+        padding: 12px 26px;
+        border-radius: 14px;
+        text-decoration: none;
+        font-weight: 750;
+      }
+      .home:hover { background: #d6ffbb; text-decoration: none; }
+      footer { margin-top: 0; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="38" height="38" />WayFrames</a>
+      <a href="/#guide">How to export</a>
+    </header>
+    <main>
+      <svg class="route" viewBox="0 0 600 210" aria-hidden="true">
+        <text x="300" y="165" text-anchor="middle" fill="#f3f3ec"
+          font-size="170" font-weight="800" letter-spacing="-7">404</text>
+        <path class="trail" d="M52 155 Q88 64 193 132 T341 111 C378 51 423 42 430 73 S378 110 408 72 Q456 14 548 45"
+          fill="none" stroke="#bdff91" stroke-width="4" stroke-linecap="round" stroke-dasharray="7 9" />
+        <g fill="#10241c" stroke="#bdff91" stroke-width="4">
+          <circle cx="52" cy="155" r="7" />
+          <circle cx="548" cy="45" r="9" />
+          <circle cx="548" cy="45" r="18" opacity=".3" />
+        </g>
+      </svg>
+      <h1>Page not found</h1>
+      <p>This link may be outdated. Head back to WayFrames to create your travel film.</p>
+      <a class="home" href="/">Back to WayFrames →</a>
+    </main>
+    <footer>
+      <a href="/privacy/">Privacy Policy</a>
+      <a href="/terms/">Terms and Conditions</a>
+    </footer>
+  </body>
+</html>
