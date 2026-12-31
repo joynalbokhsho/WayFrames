@@ -134,9 +134,14 @@
   border: 1px solid var(--accent);
 }
 .live-list {
-  max-height: 330px;
-  overflow: auto;
   padding: 0 6px;
+}
+.live-list:has(.live-more[aria-expanded="true"]) {
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: #63c9b5 #20362e;
 }
 .live-list button {
   display: grid;
