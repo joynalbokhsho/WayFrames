@@ -617,8 +617,9 @@ function App() {
                 />
                 or drop the .json here
               </label>
-              <p className="small">
-                No file yet? <a href="#guide">See how to export it</a>
+              <p className="small export-help">
+                <span>No file yet? <a href="#guide">See how to export it</a></span>
+                <WatchGuideButton onWatch={() => setWatchingGuide(true)} />
               </p>
               <aside>
                 <svg
@@ -1096,18 +1097,7 @@ function App() {
           <button aria-pressed={ios} onClick={() => phone(true)}>
             iPhone
           </button>
-          <button
-            type="button"
-            className="watch-guide"
-            aria-haspopup="dialog"
-            aria-label="Watch video about exporting your Timeline on Android"
-            onClick={() => setWatchingGuide(true)}
-          >
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-              <path fill="currentColor" d="M3 2v12l11-6z" />
-            </svg>
-            Watch video
-          </button>
+          <WatchGuideButton onWatch={() => setWatchingGuide(true)} />
         </div>
         {watchingGuide && (
           <ExportTutorial onClose={() => setWatchingGuide(false)} />
@@ -1197,6 +1187,23 @@ function App() {
     </>
   );
 }
+function WatchGuideButton({ onWatch }: { onWatch: () => void }) {
+  return (
+    <button
+      type="button"
+      className="watch-guide"
+      aria-haspopup="dialog"
+      aria-label="Watch video about exporting your Timeline on Android"
+      onClick={onWatch}
+    >
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+        <path fill="currentColor" d="M3 2v12l11-6z" />
+      </svg>
+      Watch video
+    </button>
+  );
+}
+
 function ExportTutorial({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {

@@ -245,7 +245,13 @@ select {
   gap: 6px;
   margin: 9px 0;
 }
-.tabs .watch-guide {
+.export-help {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+button.watch-guide {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -253,7 +259,7 @@ select {
   border: 1px solid #bdff9170;
   background: #20362e;
 }
-.tabs .watch-guide:hover {
+button.watch-guide:hover {
   color: #10241c;
   background: var(--accent);
 }
